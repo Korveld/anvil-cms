@@ -50,7 +50,7 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 
 ### Requirements
 
-- [Rust](https://rustup.rs) 1.99 or later
+- [Rust](https://rustup.rs) via rustup: the toolchain version is pinned in `rust-toolchain.toml` and installed automatically
 - [Node.js](https://nodejs.org) 22.18+ or 24.11+
 - [PostgreSQL](https://www.postgresql.org) 18
 - [Laravel CLI](https://laravel.com/rust/docs/installation#installing-the-laravel-cli) (optional; without it, use `cargo run -- <command>` instead of `laravel <command>`)
