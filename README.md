@@ -60,15 +60,13 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 ```shell
 git clone https://github.com/Korveld/anvil-cms.git
 cd anvil-cms
-git switch 0.0.1            # the current development branch
+git switch 0.0.1   # the current development branch
 
-cp .env.example .env
-docker compose up -d --wait # PostgreSQL 18 on 127.0.0.1:5432
-laravel key:generate        # writes APP_KEY to .env
-npm ci
-laravel migrate
-laravel dev                 # app, queue worker and Vite
+npm run setup      # .env, PostgreSQL in Docker, npm packages, APP_KEY, migrations
+laravel dev        # app, queue worker and Vite
 ```
+
+`npm run setup` is safe to run again: it keeps an existing `.env` and `APP_KEY` and only applies new migrations. To use your own PostgreSQL instead of Docker, copy `.env.example` to `.env`, point `DATABASE_URL` at your server and run `npm run setup -- --no-docker`.
 
 The app runs at <http://127.0.0.1:8000>. It rebuilds and restarts when Rust code or `.env` changes, and Vite hot-reloads the frontend.
 
@@ -78,7 +76,9 @@ If port 5432 is taken, set `FORWARD_DB_PORT` in `.env` and update the port in `D
 
 | Task | Command |
 | --- | --- |
+| Set up a fresh checkout | `npm run setup` |
 | Start the app, queue worker and Vite | `laravel dev` (or `npm run dev`) |
+| Start or stop the database | `docker compose up -d --wait` / `docker compose stop` |
 | Run tests | `cargo test` (filter by name: `cargo test posts`) |
 | Lint Rust | `cargo clippy --all-targets -- -D warnings` |
 | Format Rust | `cargo fmt` (check only: `cargo fmt --check`) |
