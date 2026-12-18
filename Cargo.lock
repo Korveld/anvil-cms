@@ -128,7 +128,7 @@ dependencies = [
 
 [[package]]
 name = "anvil-cms"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "laravel-rust",
  "mimalloc",
