@@ -52,10 +52,8 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 
 - [Rust](https://rustup.rs) via rustup: the toolchain version is pinned in `rust-toolchain.toml` and installed automatically
 - [Node.js](https://nodejs.org) 22.18+ or 24.11+
-- [PostgreSQL](https://www.postgresql.org) 18
+- [Docker](https://docs.docker.com/get-docker/) with Compose, for PostgreSQL (or your own PostgreSQL 18 server)
 - [Laravel CLI](https://laravel.com/rust/docs/installation#installing-the-laravel-cli) (optional; without it, use `cargo run -- <command>` instead of `laravel <command>`)
-
-A Docker Compose setup for PostgreSQL is planned; for now, run PostgreSQL locally.
 
 ### Getting started
 
@@ -64,14 +62,17 @@ git clone https://github.com/Korveld/anvil-cms.git
 cd anvil-cms
 git switch 0.0.1            # the current development branch
 
-cp .env.example .env        # then adjust DATABASE_URL if needed
+cp .env.example .env
+docker compose up -d --wait # PostgreSQL 18 on 127.0.0.1:5432
 laravel key:generate        # writes APP_KEY to .env
 npm ci
-laravel migrate             # offers to create the database if it doesn't exist
+laravel migrate
 laravel dev                 # app, queue worker and Vite
 ```
 
 The app runs at <http://127.0.0.1:8000>. It rebuilds and restarts when Rust code or `.env` changes, and Vite hot-reloads the frontend.
+
+If port 5432 is taken, set `FORWARD_DB_PORT` in `.env` and update the port in `DATABASE_URL` to match. Stop the database with `docker compose stop`; `docker compose down -v` also deletes its data.
 
 ### Commands
 
@@ -88,7 +89,7 @@ The app runs at <http://127.0.0.1:8000>. It rebuilds and restarts when Rust code
 | Seed the database | `laravel db:seed` |
 | List routes or commands | `laravel route:list`, `laravel list` |
 
-Tests need a running PostgreSQL server: each test gets an isolated copy of the database that is rolled back afterwards, so your development data is not touched. Tests read `.env.testing` if it exists, otherwise `.env`.
+Tests need the database container running. They use numbered copies of the database (`anvil_1`, `anvil_2`, …) and roll back every change, so your development data in `anvil` is not touched. Tests read `.env.testing` if it exists, otherwise `.env`.
 
 Before opening a pull request, make sure `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` and `npm run check` pass.
 
