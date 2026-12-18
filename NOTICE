@@ -1,3 +1,14 @@
+Anvil CMS
+Copyright (C) 2026 The Anvil CMS contributors
+
+Licensed under the GNU Affero General Public License v3.0 or later, with the
+additional permission in LICENSE-EXCEPTION.md. See LICENSE.
+
+Anvil CMS was started from the Laravel for Rust application skeleton, which
+is distributed under the following license:
+
+--------------------------------------------------------------------------------
+
 The MIT License (MIT)
 
 Copyright (c) Laravel Holdings Inc.
