@@ -1,5 +1,7 @@
 # Anvil CMS
 
+[![CI](https://github.com/Korveld/anvil-cms/actions/workflows/ci.yml/badge.svg)](https://github.com/Korveld/anvil-cms/actions/workflows/ci.yml)
+
 **Anvil** is a WordPress-style content management system written in Rust on top of [Laravel for Rust](https://laravel.com/rust/docs). The name comes from the anvil that sites are forged on.
 
 > ⚠️ Anvil is in early development and is not ready for production use.
