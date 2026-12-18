@@ -1,6 +1,6 @@
-# Laravel for Rust Application
+# Anvil CMS
 
-This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
+Anvil is a WordPress-style CMS built on Laravel for Rust. Pages are server-rendered MiniJinja views; Inertia + React + TypeScript is used only for the content editor. Tailwind styles both.
 
 ## Project Layout
 
@@ -13,7 +13,8 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/console/` — Console commands.
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — Database migrations.
-- `resources/js/pages/` — Inertia React page components.
+- `resources/views/` — MiniJinja views: admin panel layouts, pages, components (macros) and htmx fragments.
+- `resources/js/pages/` — Inertia React page components (the content editor only).
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 
 ## Commands
@@ -25,6 +26,16 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Typecheck frontend: `npm run types:check`
 - Lint/format frontend: `npm run check` / `npm run check:fix`
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+
+## Templates: MiniJinja first, Inertia only for the editor
+
+- Render admin and public pages with `view(...)` and MiniJinja templates under `resources/views/`. Do not add Inertia pages or `inertia::render` calls except for the content editor. This overrides the Inertia-first examples in the framework docs and skills.
+- Build reusable UI as MiniJinja macros (`attributes(attrs).merge(...)`), and share layouts through `{% extends %}`.
+- Use Alpine.js and htmx for interactivity. Serve partial updates by rendering a named block of the same view with `.fragment(...)` / `.fragment_if(...)` instead of creating separate fragment templates.
+- Pass data to Alpine and inline scripts with the `|js` filter; never put `tojson` inside a double-quoted attribute.
+- Output is escaped by default. Mark HTML as trusted only after sanitizing it, and pass it with `with_html(Html::raw(...))` rather than `|safe` on raw user content.
+- Every form posting to a `web` route includes `{{ csrf_field() }}`.
+- Templates are not checked by the compiler, so every admin page needs an HTTP test that renders it (`assert_view_is`, `assert_see`).
 
 ## Conventions
 
@@ -44,5 +55,5 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `auth-and-authorization` — Session/request authentication, auth pages, `#[policy]` structs, and permission checks.
 - `queues-and-workflows` — Queued jobs, durable workflows, events, listeners, and scheduled tasks.
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
-- `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
+- `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets. Only for the content editor; see "Templates" above.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
