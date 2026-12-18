@@ -35,8 +35,8 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 
 | Stage | Scope | Status |
 | --- | --- | --- |
-| 0 | Setup: project scaffold, Docker, CI | 🚧 In progress |
-| 1 | Core: users, roles, posts, pages, taxonomies | ⏳ Planned |
+| 0 | Setup: project scaffold, Docker, CI | ✅ Done (v0.0.1) |
+| 1 | Core: users, roles, posts, pages, taxonomies | 🚧 In progress |
 | 2 | Admin panel and media | ⏳ Planned |
 | 3 | Public site and themes | ⏳ Planned |
 | 4 | Security hardening | ⏳ Planned |
@@ -45,7 +45,7 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 
 ## Branches and versions
 
-- `main` holds the project overview and, later, stable releases.
+- `main` holds the latest finished version; each one is tagged (`v0.0.1`, …).
 - Development happens in version branches: `0.0.1`, `0.0.2`, and so on.
 
 ## Development
@@ -62,7 +62,7 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 ```shell
 git clone https://github.com/Korveld/anvil-cms.git
 cd anvil-cms
-git switch 0.0.1   # the current development branch
+git switch 0.0.2   # the current development branch
 
 npm run setup      # .env, PostgreSQL in Docker, npm packages, APP_KEY, migrations
 laravel dev        # app, queue worker and Vite
