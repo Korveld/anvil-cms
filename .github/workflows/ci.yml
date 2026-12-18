@@ -1,0 +1,105 @@
+name: CI
+
+on:
+    push:
+        branches: [main, '0.*']
+    pull_request:
+    schedule:
+        # New advisories appear without code changes, so audit dependencies weekly too...
+        - cron: '0 6 * * 1'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+    rust:
+        name: Rust
+        if: github.event_name != 'schedule'
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_USER: anvil
+                    POSTGRES_PASSWORD: anvil
+                    POSTGRES_DB: anvil
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U anvil -d anvil"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            # Override .cargo/config.toml's shared local build-dir for rust-cache...
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            DATABASE_URL: postgres://anvil:anvil@127.0.0.1:5432/anvil
+        steps:
+            - uses: actions/checkout@v7
+
+            # Installs the toolchain and components pinned in rust-toolchain.toml and caches the build...
+            - uses: actions-rust-lang/setup-rust-toolchain@v1
+              with:
+                  rustflags: ''
+                  cache-on-failure: true
+
+            - name: Check formatting
+              run: cargo fmt --check
+
+            - name: Lint
+              run: cargo clippy --all-targets -- -D warnings
+
+            - name: Test
+              run: cargo test
+
+    frontend:
+        name: Frontend
+        if: github.event_name != 'schedule'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Typecheck
+              run: npm run types:check
+
+            - name: Lint and format
+              run: npm run check
+
+            - name: Build assets
+              run: npm run build
+
+    audit:
+        name: Audit
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: taiki-e/install-action@v2
+              with:
+                  tool: cargo-audit
+
+            - name: Audit Rust dependencies
+              run: cargo audit
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+
+            # Production dependencies only: dev tooling never ships, and Dependabot keeps it updated...
+            - name: Audit npm dependencies
+              run: npm audit --omit=dev

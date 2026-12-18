@@ -1,5 +1,7 @@
 # Anvil CMS
 
+[![CI](https://github.com/Korveld/anvil-cms/actions/workflows/ci.yml/badge.svg)](https://github.com/Korveld/anvil-cms/actions/workflows/ci.yml)
+
 **Anvil** is a WordPress-style content management system written in Rust on top of [Laravel for Rust](https://laravel.com/rust/docs). The name comes from the anvil that sites are forged on.
 
 > ⚠️ Anvil is in early development and is not ready for production use.
@@ -33,8 +35,8 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 
 | Stage | Scope | Status |
 | --- | --- | --- |
-| 0 | Setup: project scaffold, Docker, CI | 🚧 In progress |
-| 1 | Core: users, roles, posts, pages, taxonomies | ⏳ Planned |
+| 0 | Setup: project scaffold, Docker, CI | ✅ Done (v0.0.1) |
+| 1 | Core: users, roles, posts, pages, taxonomies | 🚧 In progress |
 | 2 | Admin panel and media | ⏳ Planned |
 | 3 | Public site and themes | ⏳ Planned |
 | 4 | Security hardening | ⏳ Planned |
@@ -43,8 +45,55 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 
 ## Branches and versions
 
-- `main` holds the project overview and, later, stable releases.
+- `main` holds the latest finished version; each one is tagged (`v0.0.1`, …).
 - Development happens in version branches: `0.0.1`, `0.0.2`, and so on.
+
+## Development
+
+### Requirements
+
+- [Rust](https://rustup.rs) via rustup: the toolchain version is pinned in `rust-toolchain.toml` and installed automatically
+- [Node.js](https://nodejs.org) 22.18+ or 24.11+
+- [Docker](https://docs.docker.com/get-docker/) with Compose, for PostgreSQL (or your own PostgreSQL 18 server)
+- [Laravel CLI](https://laravel.com/rust/docs/installation#installing-the-laravel-cli) (optional; without it, use `cargo run -- <command>` instead of `laravel <command>`)
+
+### Getting started
+
+```shell
+git clone https://github.com/Korveld/anvil-cms.git
+cd anvil-cms
+git switch 0.0.2   # the current development branch
+
+npm run setup      # .env, PostgreSQL in Docker, npm packages, APP_KEY, migrations
+laravel dev        # app, queue worker and Vite
+```
+
+`npm run setup` is safe to run again: it keeps an existing `.env` and `APP_KEY` and only applies new migrations. To use your own PostgreSQL instead of Docker, copy `.env.example` to `.env`, point `DATABASE_URL` at your server and run `npm run setup -- --no-docker`.
+
+The app runs at <http://127.0.0.1:8000>. It rebuilds and restarts when Rust code or `.env` changes, and Vite hot-reloads the frontend.
+
+If port 5432 is taken, set `FORWARD_DB_PORT` in `.env` and update the port in `DATABASE_URL` to match. Stop the database with `docker compose stop`; `docker compose down -v` also deletes its data.
+
+### Commands
+
+| Task | Command |
+| --- | --- |
+| Set up a fresh checkout | `npm run setup` |
+| Start the app, queue worker and Vite | `laravel dev` (or `npm run dev`) |
+| Start or stop the database | `docker compose up -d --wait` / `docker compose stop` |
+| Run tests | `cargo test` (filter by name: `cargo test posts`) |
+| Lint Rust | `cargo clippy --all-targets -- -D warnings` |
+| Format Rust | `cargo fmt` (check only: `cargo fmt --check`) |
+| Typecheck frontend | `npm run types:check` |
+| Lint and format frontend | `npm run check` (fix: `npm run check:fix`) |
+| Build frontend assets | `npm run build` |
+| Run migrations | `laravel migrate` (rebuild from scratch: `laravel migrate:fresh`) |
+| Seed the database | `laravel db:seed` |
+| List routes or commands | `laravel route:list`, `laravel list` |
+
+Tests need the database container running. They use numbered copies of the database (`anvil_1`, `anvil_2`, …) and roll back every change, so your development data in `anvil` is not touched. Tests read `.env.testing` if it exists, otherwise `.env`.
+
+Before opening a pull request, make sure `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` and `npm run check` pass.
 
 ## License
 
