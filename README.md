@@ -26,7 +26,7 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 | Backend | Rust, [Laravel for Rust](https://laravel.com/rust/docs) |
 | Database | PostgreSQL |
 | Templates | MiniJinja |
-| Admin panel | MiniJinja + Alpine.js / htmx, with a React editor island built by Vite |
+| Admin panel | MiniJinja + Alpine.js / htmx; the content editor is an Inertia + React page |
 | Plugins | WebAssembly via [Extism](https://extism.org) |
 
 ## Roadmap
@@ -48,4 +48,8 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 
 ## License
 
-To be decided before the first release.
+Anvil CMS is free and open-source software licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later).
+
+In short: you can use, study, modify and share Anvil freely. If you run a modified version of Anvil as a network service, you must offer its source code to the users of that service.
+
+Plugins and themes that use only Anvil's public extension interfaces are covered by an [additional permission](LICENSE-EXCEPTION.md): their authors may license them however they like, including commercially.
