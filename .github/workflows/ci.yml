@@ -2,8 +2,12 @@ name: CI
 
 on:
     push:
-        branches: [main, master, 0.x]
+        branches: [main, '0.*']
     pull_request:
+    schedule:
+        # New advisories appear without code changes, so audit dependencies weekly too...
+        - cron: '0 6 * * 1'
+    workflow_dispatch:
 
 permissions:
     contents: read
@@ -15,17 +19,19 @@ concurrency:
 jobs:
     rust:
         name: Rust
+        if: github.event_name != 'schedule'
         runs-on: ubuntu-latest
         services:
             postgres:
                 image: postgres:18-alpine
                 env:
-                    POSTGRES_PASSWORD: password
-                    POSTGRES_DB: laravel
+                    POSTGRES_USER: anvil
+                    POSTGRES_PASSWORD: anvil
+                    POSTGRES_DB: anvil
                 ports:
                     - 5432:5432
                 options: >-
-                    --health-cmd "pg_isready -U postgres"
+                    --health-cmd "pg_isready -U anvil -d anvil"
                     --health-interval 5s
                     --health-timeout 5s
                     --health-retries 10
@@ -34,20 +40,18 @@ jobs:
             CARGO_INCREMENTAL: 0
             # Override .cargo/config.toml's shared local build-dir for rust-cache...
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
-            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
+            DATABASE_URL: postgres://anvil:anvil@127.0.0.1:5432/anvil
         steps:
             - uses: actions/checkout@v7
 
-            - uses: dtolnay/rust-toolchain@stable
+            # Installs the toolchain and components pinned in rust-toolchain.toml and caches the build...
+            - uses: actions-rust-lang/setup-rust-toolchain@v1
               with:
-                  components: rustfmt, clippy
+                  rustflags: ''
+                  cache-on-failure: true
 
             - name: Check formatting
               run: cargo fmt --check
-
-            - uses: Swatinem/rust-cache@v2
-              with:
-                  cache-on-failure: true
 
             - name: Lint
               run: cargo clippy --all-targets -- -D warnings
@@ -57,6 +61,7 @@ jobs:
 
     frontend:
         name: Frontend
+        if: github.event_name != 'schedule'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
@@ -77,3 +82,24 @@ jobs:
 
             - name: Build assets
               run: npm run build
+
+    audit:
+        name: Audit
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: taiki-e/install-action@v2
+              with:
+                  tool: cargo-audit
+
+            - name: Audit Rust dependencies
+              run: cargo audit
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+
+            # Production dependencies only: dev tooling never ships, and Dependabot keeps it updated...
+            - name: Audit npm dependencies
+              run: npm audit --omit=dev
