@@ -1,4 +1,5 @@
 {
+    "name": "anvilpress",
     "private": true,
     "type": "module",
     "scripts": {

@@ -1,6 +1,6 @@
-# Anvil CMS
+# AnvilPress
 
-Anvil is a WordPress-style CMS built on Laravel for Rust. Pages are server-rendered MiniJinja views; Inertia + React + TypeScript is used only for the content editor. Tailwind styles both.
+AnvilPress is a WordPress-style CMS built on Laravel for Rust. Pages are server-rendered MiniJinja views; Inertia + React + TypeScript is used only for the content editor. Tailwind styles both.
 
 ## Project Layout
 

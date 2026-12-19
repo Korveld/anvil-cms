@@ -1,14 +1,14 @@
-# Anvil CMS
+# AnvilPress
 
-[![CI](https://github.com/Korveld/anvil-cms/actions/workflows/ci.yml/badge.svg)](https://github.com/Korveld/anvil-cms/actions/workflows/ci.yml)
+[![CI](https://github.com/Korveld/anvilpress/actions/workflows/ci.yml/badge.svg)](https://github.com/Korveld/anvilpress/actions/workflows/ci.yml)
 
-**Anvil** is a WordPress-style content management system written in Rust on top of [Laravel for Rust](https://laravel.com/rust/docs). The name comes from the anvil that sites are forged on.
+**AnvilPress** is a WordPress-style content management system written in Rust on top of [Laravel for Rust](https://laravel.com/rust/docs). The name comes from the anvil that sites are forged on and the press that publishes them.
 
-> ⚠️ Anvil is in early development and is not ready for production use.
+> ⚠️ AnvilPress is in early development and is not ready for production use.
 
 ## Why
 
-WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL injection, a poorly protected admin panel) show up on site after site. Anvil keeps the familiar WordPress model of posts, pages, categories, media, themes and plugins, and makes **security the default behavior** rather than something you bolt on with plugins.
+WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL injection, a poorly protected admin panel) show up on site after site. AnvilPress keeps the familiar WordPress model of posts, pages, categories, media, themes and plugins, and makes **security the default behavior** rather than something you bolt on with plugins.
 
 ## Planned features
 
@@ -36,8 +36,8 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 | Stage | Scope | Status |
 | --- | --- | --- |
 | 0 | Setup: project scaffold, Docker, CI | ✅ Done (v0.0.1) |
-| 1 | Core: users, roles, posts, pages, taxonomies | 🚧 In progress |
-| 2 | Admin panel and media | ⏳ Planned |
+| 1 | Core: users, roles, posts, pages, taxonomies | ✅ Done (v0.0.2) |
+| 2 | Admin panel and media | 🚧 In progress |
 | 3 | Public site and themes | ⏳ Planned |
 | 4 | Security hardening | ⏳ Planned |
 | 5 | Extensibility: hooks, plugins, REST API | ⏳ Planned |
@@ -60,12 +60,13 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 ### Getting started
 
 ```shell
-git clone https://github.com/Korveld/anvil-cms.git
-cd anvil-cms
-git switch 0.0.2   # the current development branch
+git clone https://github.com/Korveld/anvilpress.git
+cd anvilpress
+git switch 0.0.3    # the current development branch
 
-npm run setup      # .env, PostgreSQL in Docker, npm packages, APP_KEY, migrations
-laravel dev        # app, queue worker and Vite
+npm run setup       # .env, PostgreSQL in Docker, npm packages, APP_KEY, migrations
+laravel user:create # the first admin account (there is no public registration)
+laravel dev         # app, queue worker and Vite
 ```
 
 `npm run setup` is safe to run again: it keeps an existing `.env` and `APP_KEY` and only applies new migrations. To use your own PostgreSQL instead of Docker, copy `.env.example` to `.env`, point `DATABASE_URL` at your server and run `npm run setup -- --no-docker`.
@@ -91,14 +92,14 @@ If port 5432 is taken, set `FORWARD_DB_PORT` in `.env` and update the port in `D
 | Seed the database | `laravel db:seed` |
 | List routes or commands | `laravel route:list`, `laravel list` |
 
-Tests need the database container running. They use numbered copies of the database (`anvil_1`, `anvil_2`, …) and roll back every change, so your development data in `anvil` is not touched. Tests read `.env.testing` if it exists, otherwise `.env`.
+Tests need the database container running. They use numbered copies of the database (`anvilpress_1`, `anvilpress_2`, …) and roll back every change, so your development data in `anvilpress` is not touched. Tests read `.env.testing` if it exists, otherwise `.env`.
 
 Before opening a pull request, make sure `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` and `npm run check` pass.
 
 ## License
 
-Anvil CMS is free and open-source software licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later).
+AnvilPress is free and open-source software licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later).
 
-In short: you can use, study, modify and share Anvil freely. If you run a modified version of Anvil as a network service, you must offer its source code to the users of that service.
+In short: you can use, study, modify and share AnvilPress freely. If you run a modified version of AnvilPress as a network service, you must offer its source code to the users of that service.
 
-Plugins and themes that use only Anvil's public extension interfaces are covered by an [additional permission](LICENSE-EXCEPTION.md): their authors may license them however they like, including commercially.
+Plugins and themes that use only AnvilPress's public extension interfaces are covered by an [additional permission](LICENSE-EXCEPTION.md): their authors may license them however they like, including commercially.

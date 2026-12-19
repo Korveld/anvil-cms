@@ -48,7 +48,7 @@ step('Migrations', () => {
     run(app.command, [...app.args, 'migrate', '--no-interaction']);
 });
 
-console.log('\nAnvil is ready. Start it with `laravel dev` (or `npm run dev`) and open http://127.0.0.1:8000');
+console.log('\nAnvilPress is ready. Start it with `laravel dev` (or `npm run dev`) and open http://127.0.0.1:8000');
 
 function step(title, action) {
     console.log(`\n==> ${title}`);
