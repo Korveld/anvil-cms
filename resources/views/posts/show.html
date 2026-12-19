@@ -1,0 +1,26 @@
+{% extends "layouts.site" %}
+
+{% block title %}{{ post.title }}{% endblock %}
+
+{% block content %}
+    <article>
+        <h1>{{ post.title }}</h1>
+
+        <p>
+            <time datetime="{{ post.published_at }}">{{ post.published_at|date }}</time>
+            · {{ post.author.name }}
+        </p>
+
+        {% for paragraph in paragraphs %}
+            <p>{{ paragraph }}</p>
+        {% endfor %}
+
+        {% if post.categories %}
+            <p>Categories: {% for category in post.categories %}{{ category.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+        {% endif %}
+
+        {% if post.tags %}
+            <p>Tags: {% for tag in post.tags %}#{{ tag.name }}{% if not loop.last %} {% endif %}{% endfor %}</p>
+        {% endif %}
+    </article>
+{% endblock %}
