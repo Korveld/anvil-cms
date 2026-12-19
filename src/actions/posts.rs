@@ -1,0 +1,84 @@
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+
+use crate::models::{Post, Status, Tag};
+
+/// Turns `source` into a slug no other post uses, adding `-2`, `-3`, … when it's taken...
+pub async fn unique_slug(source: &str, except: Option<u64>) -> laravel::Result<String> {
+    let base = match source.slug() {
+        slug if slug.is_empty() => "post".to_owned(),
+        slug => slug,
+    };
+
+    let mut candidate = base.clone();
+    let mut suffix = 2;
+
+    while slug_taken(&candidate, except).await? {
+        candidate = format!("{base}-{suffix}");
+        suffix += 1;
+    }
+
+    Ok(candidate)
+}
+
+pub async fn slug_taken(slug: &str, except: Option<u64>) -> laravel::Result<bool> {
+    Post::query()
+        .filter(Post::slug.eq(slug))
+        .filter(except.map(|id| Post::id.ne(id)))
+        .exists()
+        .await
+}
+
+/// Replaces the post's categories and tags; `new_tags` is a comma-separated list of tag names, created when missing...
+pub async fn sync_terms(post: &Post, category_ids: &[u64], tag_ids: &[u64], new_tags: &str) -> laravel::Result<()> {
+    let mut tag_ids = tag_ids.to_vec();
+
+    for name in new_tags.split(',').map(str::trim).filter(|name| !name.is_empty()) {
+        let tag = find_or_create_tag(name).await?;
+
+        if !tag_ids.contains(&tag.id) {
+            tag_ids.push(tag.id);
+        }
+    }
+
+    post.categories().sync(category_ids).await?;
+    post.tags().sync(&tag_ids).await?;
+
+    Ok(())
+}
+
+/// Publishes now, or schedules the post when `at` is in the future...
+pub async fn publish(mut post: Post, at: Option<Timestamp>) -> laravel::Result<Post> {
+    let now = laravel::now().timestamp();
+    let at = at.unwrap_or(now);
+    let status = if at > now { Status::Scheduled } else { Status::Published };
+
+    update!(post {
+        status: status,
+        published_at: at
+    })
+    .await?;
+
+    Ok(post)
+}
+
+pub async fn unpublish(mut post: Post) -> laravel::Result<Post> {
+    update!(post { status: Status::Draft }).await?;
+
+    Ok(post)
+}
+
+async fn find_or_create_tag(name: &str) -> laravel::Result<Tag> {
+    let slug = name.slug();
+
+    if let Some(tag) = Tag::query().filter(Tag::slug.eq(&slug)).first().await? {
+        return Ok(tag);
+    }
+
+    create!(Tag {
+        name: name,
+        slug: &slug
+    })
+    .await
+}

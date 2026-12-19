@@ -12,7 +12,7 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<View> {
 
     let paragraphs = paragraphs(&post.content);
 
-    Ok(view("posts.show", data! { post, paragraphs }))
+    Ok(view("blog.show", data! { post, paragraphs }))
 }
 
 /// Until Markdown rendering arrives, content is shown as escaped plain-text paragraphs...

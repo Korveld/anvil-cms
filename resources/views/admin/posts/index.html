@@ -1,0 +1,46 @@
+{% extends "admin.layouts.app" %}
+
+{% block title %}Posts{% endblock %}
+
+{% block actions %}{{ ui.button("New post", href=route("posts::create")) }}{% endblock %}
+
+{% block content %}
+    <form method="GET" action="{{ route("posts::index") }}" role="search"
+          hx-get="{{ route("posts::index") }}"
+          hx-target="#results"
+          hx-push-url="true"
+          hx-trigger="change, input changed delay:300ms from:find input[type=search]"
+          class="grid gap-4 sm:grid-cols-3 lg:max-w-4xl">
+        {{ ui.input("search", "Search titles", type="search", value=filters.search) }}
+        {{ ui.select("status", "Status", [["", "All statuses"], ["draft", "Drafts"], ["scheduled", "Scheduled"], ["published", "Published"]], selected=filters.status) }}
+        {%- if authors %}
+            {{ ui.select("author", "Author", [["", "All authors"]] + authors, selected=filters.author) }}
+        {%- endif %}
+        <noscript>{{ ui.button("Filter", "secondary", attrs={"type": "submit"}) }}</noscript>
+    </form>
+
+    <div id="results" class="space-y-4">
+        {%- block results %}
+            {%- if posts.data %}
+                {% call ui.table(["Title", "Author", "Status", "Updated"]) %}
+                    {%- for post in posts.data %}
+                        <tr class="hover:bg-elevated/50">
+                            <td class="px-4 py-3.5">
+                                <a href="{{ route("posts::edit", post) }}" class="font-medium text-fg hover:text-accent-fg">{{ post.title }}</a>
+                                <span class="block text-xs text-fg-muted">/blog/{{ post.slug }}</span>
+                            </td>
+                            <td class="px-4 py-3.5 text-fg-secondary">{{ post.author.name }}</td>
+                            <td class="px-4 py-3.5">{{ ui.status_badge(post.status) }}</td>
+                            <td class="px-4 py-3.5 text-fg-secondary"><time datetime="{{ post.updated_at }}">{{ post.updated_at|for_humans }}</time></td>
+                        </tr>
+                    {%- endfor %}
+                {% endcall %}
+                {{ ui.pagination(posts) }}
+            {%- else %}
+                <div class="rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
+                    <p class="text-sm text-fg-secondary">No posts match these filters.</p>
+                </div>
+            {%- endif %}
+        {%- endblock %}
+    </div>
+{% endblock %}

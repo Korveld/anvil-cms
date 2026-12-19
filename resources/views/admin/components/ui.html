@@ -97,6 +97,29 @@
     </div>
 {%- endmacro %}
 
+{# A set of toggle chips submitted as name[]; options: a list of [value, label] pairs, selected: a list of values. #}
+{% macro checkboxes(name, label, options, selected=[], empty="Nothing to choose from yet.") -%}
+    {%- set current = old(name, selected) or [] -%}
+    {%- set message = error(name) -%}
+    <fieldset class="space-y-2">
+        <legend class="text-sm font-medium text-fg">{{ label }}</legend>
+        {%- if options %}
+            <div class="flex flex-wrap gap-2">
+                {%- for option in options %}
+                    <label class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line-strong px-2.5 py-1.5 text-sm text-fg-secondary hover:bg-elevated has-checked:border-accent-fg/40 has-checked:bg-accent-subtle has-checked:text-accent-fg">
+                        <input type="checkbox" name="{{ name }}[]" value="{{ option[0] }}" class="size-3.5 accent-accent"
+                               {% if option[0] in current or option[0]|string in current %}checked{% endif %}>
+                        {{- option[1] -}}
+                    </label>
+                {%- endfor %}
+            </div>
+        {%- else %}
+            <p class="text-sm text-fg-muted">{{ empty }}</p>
+        {%- endif %}
+        {%- if message %}<p class="text-sm text-danger">{{ message }}</p>{% endif %}
+    </fieldset>
+{%- endmacro %}
+
 {# tone: neutral, accent, success, warning or danger. #}
 {% macro badge(label, tone="neutral") -%}
     <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium {{ {
