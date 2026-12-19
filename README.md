@@ -14,8 +14,9 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 
 - **Content**: posts and hierarchical pages, categories and tags, scheduled publishing.
 - **Admin panel**: content management, media library, users and roles (admin / editor / author), site settings.
+- **Block editor**: our own block editor for posts and pages (paragraphs, headings, lists, quotes, code, images), no third-party editor engine.
 - **Themes**: a theme is a folder of MiniJinja templates and static assets, switchable from the admin panel.
-- **Security**: argon2 password hashing, rate limiting and TOTP two-factor authentication on login, CSRF protection, CSP and other security headers, HTML sanitization, safe file uploads, and an audit log.
+- **Security**: bcrypt password hashing, rate limiting and TOTP two-factor authentication on login, CSRF protection, CSP and other security headers, HTML sanitization, safe file uploads, and an audit log.
 - **Extensibility**: core hooks and events, sandboxed WebAssembly plugins (Extism) with explicit permissions, and a REST API for headless mode.
 - **SEO**: sitemap.xml, RSS, Open Graph and canonical URLs.
 - **Deployment**: a single binary, a Docker image, migrations on startup and a health-check endpoint.
@@ -38,10 +39,11 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 | 0 | Setup: project scaffold, Docker, CI | ✅ Done (v0.0.1) |
 | 1 | Core: users, roles, posts, pages, taxonomies | ✅ Done (v0.0.2) |
 | 2 | Admin panel and media | 🚧 In progress |
-| 3 | Public site and themes | ⏳ Planned |
-| 4 | Security hardening | ⏳ Planned |
-| 5 | Extensibility: hooks, plugins, REST API | ⏳ Planned |
-| 6 | Deployment | ⏳ Planned |
+| 3 | Block editor | ⏳ Planned |
+| 4 | Public site and themes | ⏳ Planned |
+| 5 | Security hardening | ⏳ Planned |
+| 6 | Extensibility: hooks, plugins, REST API | ⏳ Planned |
+| 7 | Deployment | ⏳ Planned |
 
 ## Branches and versions
 

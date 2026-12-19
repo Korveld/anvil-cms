@@ -80,7 +80,7 @@
     }
 }
 
-/* Rendered Markdown in the editor preview; the public theme gets its own styles in stage 3. */
+/* Rendered Markdown in the editor preview; the public theme gets its own styles in stage 4. */
 @layer components {
     .ap-prose {
         @apply space-y-4 text-base leading-relaxed text-fg;

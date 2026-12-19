@@ -6,7 +6,7 @@ use crate::models::{Page, Post, Status};
 pub async fn publish_due() -> laravel::Result<u64> {
     let now = laravel::now();
 
-    // Bulk updates skip model events; switch to per-row updates once publishing fires hooks (stage 5)...
+    // Bulk updates skip model events; switch to per-row updates once publishing fires hooks (stage 6)...
     let posts = update!(
         Post::query().filter(
             Post::status.eq(Status::Scheduled) & Post::published_at.le(now.clone()) & Post::not_trashed()
