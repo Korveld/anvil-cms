@@ -9,20 +9,8 @@
 <!DOCTYPE html>
 <html lang="en">
     <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>{% block title %}{% endblock %} · {{ app_name }} admin</title>
-        <link rel="icon" href="/favicon.ico" sizes="32x32">
-        <link rel="icon" href="/anvilpress-favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-        <script nonce="{{ csp_nonce() }}">
-            (function () {
-                var theme = localStorage.getItem('theme');
-                if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
-            })();
-        </script>
-        {{ vite("resources/js/admin.ts") }}
+        {% include "admin.partials.head" %}
     </head>
     <body>
         <div class="flex min-h-screen flex-col md:flex-row">
@@ -45,6 +33,22 @@
                         {{- icon("external-link") }}View site
                     </a>
                 </nav>
+
+                {%- if current_user %}
+                    <div class="hidden items-center gap-3 border-t border-line px-5 py-4 md:flex">
+                        <span aria-hidden="true" class="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-sm font-semibold text-accent-fg">
+                            {{- current_user.name[:1]|upper -}}
+                        </span>
+                        <span class="min-w-0 flex-1" title="{{ current_user.email }}">
+                            <span class="block truncate text-sm font-medium text-fg">{{ current_user.name }}</span>
+                            <span class="block truncate text-xs text-fg-muted">{{ current_user.role|capitalize }}</span>
+                        </span>
+                        <form method="POST" action="{{ route("sessions::destroy") }}">
+                            {{ csrf_field() }}
+                            <button type="submit" title="Sign out" aria-label="Sign out" class="rounded-md p-2 text-fg-muted hover:bg-elevated hover:text-fg">{{ icon("log-out") }}</button>
+                        </form>
+                    </div>
+                {%- endif %}
             </aside>
 
             <div class="flex min-w-0 flex-1 flex-col">
