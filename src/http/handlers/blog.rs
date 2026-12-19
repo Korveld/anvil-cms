@@ -1,7 +1,8 @@
 use laravel::prelude::*;
-use laravel::view::View;
+use laravel::view::{Html, View};
 
 use crate::models::Post;
+use crate::support::markdown;
 
 pub async fn show(Params(slug): Params<String>) -> laravel::Result<View> {
     let post = Post::query()
@@ -10,18 +11,8 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<View> {
         .first_or_fail()
         .await?;
 
-    let paragraphs = paragraphs(&post.content);
+    let body = Html::raw(markdown::render(&post.content));
     let description = post.summary();
 
-    Ok(view("blog.show", data! { post, paragraphs, description }))
-}
-
-/// Until Markdown rendering arrives, content is shown as escaped plain-text paragraphs...
-fn paragraphs(content: &str) -> Vec<String> {
-    content
-        .split("\n\n")
-        .map(str::trim)
-        .filter(|paragraph| !paragraph.is_empty())
-        .map(str::to_owned)
-        .collect()
+    Ok(view("blog.show", data! { post, description }).with_html("body", body))
 }

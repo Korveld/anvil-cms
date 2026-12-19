@@ -1,12 +1,16 @@
 use laravel::auth::Authenticated;
 use laravel::db;
+use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use laravel::view::View;
 use serde::Serialize;
 
 use crate::actions;
+use crate::http::handlers::admin::{previews, published_posts, restored_posts, trashed_posts};
+use crate::http::handlers::blog;
 use crate::models::{Category, Post, PostPolicy, Status, Tag, User};
 
 #[laravel::query]
@@ -122,10 +126,10 @@ pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -
     .fragment_if(partial, "results"))
 }
 
-pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<View> {
+pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     user.authorize(PostPolicy::create, ()).await?;
 
-    form_view(None, Vec::new(), Vec::new()).await
+    editor(&user, None).await
 }
 
 pub async fn store(
@@ -159,19 +163,10 @@ pub async fn store(
     Ok(redirect!(edit, &post).with("status", "Draft saved."))
 }
 
-pub async fn edit(Authenticated(user): Authenticated<User>, post: Post) -> laravel::Result<View> {
+pub async fn edit(Authenticated(user): Authenticated<User>, post: Post) -> laravel::Result<Page> {
     user.authorize(PostPolicy::update, &post).await?;
 
-    let category_ids = post
-        .categories()
-        .get()
-        .await?
-        .into_iter()
-        .map(|category| category.id)
-        .collect();
-    let tag_ids = post.tags().get().await?.into_iter().map(|tag| tag.id).collect();
-
-    form_view(Some(post), category_ids, tag_ids).await
+    editor(&user, Some(post)).await
 }
 
 pub async fn update(mut post: Post, Valid(form): Valid<UpdatePost>) -> laravel::Result<Redirect> {
@@ -212,28 +207,130 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, post: Post) -> la
     Ok(redirect!(index).with("status", "Post moved to the trash."))
 }
 
-async fn form_view(post: Option<Post>, category_ids: Vec<u64>, tag_ids: Vec<u64>) -> laravel::Result<View> {
-    let category_options: Vec<(u64, String)> = Category::query()
+/// What the editor shows of a post; the author's account details stay on the server...
+#[derive(Serialize)]
+struct EditorPost {
+    id: u64,
+    title: String,
+    slug: String,
+    content: String,
+    excerpt: String,
+    status: Status,
+    published_at: Option<Timestamp>,
+    deleted_at: Option<Timestamp>,
+    updated_at: Timestamp,
+    author: String,
+    category_ids: Vec<u64>,
+    tag_ids: Vec<u64>,
+}
+
+#[derive(Serialize)]
+struct Term {
+    id: u64,
+    name: String,
+}
+
+/// Where the editor sends each action, built from the routes so a renamed route can't break it...
+#[derive(Serialize)]
+struct EditorUrls {
+    index: String,
+    save: String,
+    preview: String,
+    publication: Option<String>,
+    restoration: Option<String>,
+    trash: Option<String>,
+    delete_forever: Option<String>,
+    public: Option<String>,
+}
+
+async fn editor(user: &User, post: Option<Post>) -> laravel::Result<Page> {
+    let categories: Vec<Term> = Category::query()
         .order_by(Category::name)
         .get()
         .await?
         .into_iter()
-        .map(|category| (category.id, category.name))
+        .map(|category| Term {
+            id: category.id,
+            name: category.name,
+        })
         .collect();
-    let tag_options: Vec<(u64, String)> = Tag::query()
+    let tags: Vec<Term> = Tag::query()
         .order_by(Tag::name)
         .get()
         .await?
         .into_iter()
-        .map(|tag| (tag.id, tag.name))
+        .map(|tag| Term {
+            id: tag.id,
+            name: tag.name,
+        })
         .collect();
 
-    let trash_days = actions::posts::TRASH_DAYS;
+    let urls = match &post {
+        Some(post) => EditorUrls {
+            index: route!(index)?,
+            save: route!(update, post)?,
+            preview: route!(previews::store)?,
+            publication: Some(route!(published_posts::store, post)?),
+            restoration: Some(route!(restored_posts::store, post)?),
+            trash: Some(route!(destroy, post)?),
+            delete_forever: Some(route!(trashed_posts::destroy, post)?),
+            public: Some(route!(blog::show, &post.slug)?),
+        },
+        None => EditorUrls {
+            index: route!(index)?,
+            save: route!(store)?,
+            preview: route!(previews::store)?,
+            publication: None,
+            restoration: None,
+            trash: None,
+            delete_forever: None,
+            public: None,
+        },
+    };
 
-    Ok(view(
-        "admin.posts.form",
-        data! { post, category_options, tag_options, category_ids, tag_ids, trash_days },
+    let post = match post {
+        Some(post) => Some(editor_post(post).await?),
+        None => None,
+    };
+
+    Ok(inertia::render(
+        "posts/Editor",
+        props! {
+            post => post,
+            author => user.name.clone(),
+            categories => categories,
+            tags => tags,
+            urls => urls,
+            trash_days => actions::posts::TRASH_DAYS,
+        },
     ))
+}
+
+async fn editor_post(post: Post) -> laravel::Result<EditorPost> {
+    let author = User::find_or_fail(post.author_id).await?.name;
+    let category_ids = post
+        .categories()
+        .get()
+        .await?
+        .into_iter()
+        .map(|category| category.id)
+        .collect();
+    let tag_ids = post.tags().get().await?.into_iter().map(|tag| tag.id).collect();
+
+    Ok(EditorPost {
+        id: post.id,
+        title: post.title,
+        slug: post.slug,
+        content: post.content,
+        excerpt: post.excerpt,
+        status: post.status,
+        published_at: post.published_at,
+        deleted_at: post.deleted_at,
+        updated_at: post.updated_at,
+        author,
+        category_ids,
+        tag_ids,
+    })
 }
 
 /// A slug the author typed must be free; without one, the title's slug gets a numeric suffix when taken...

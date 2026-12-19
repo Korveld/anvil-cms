@@ -6,6 +6,7 @@ use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
 use crate::models::{Category, Tag, User};
+use crate::support::markdown;
 
 #[model]
 pub struct Post {
@@ -59,14 +60,14 @@ impl Post {
         self.deleted_at.is_some()
     }
 
-    /// The excerpt, or the start of the content when there is none; for meta descriptions and lists...
+    /// The excerpt, or the start of the content when there is none, as plain text for meta descriptions and lists...
     pub fn summary(&self) -> String {
         let source = if self.excerpt.trim().is_empty() {
             &self.content
         } else {
             &self.excerpt
         };
-        let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
+        let text = markdown::to_plain_text(source);
 
         match text.char_indices().nth(160) {
             Some((end, _)) => format!("{}…", text[..end].trim_end()),

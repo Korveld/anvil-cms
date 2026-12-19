@@ -15,9 +15,7 @@
             · {{ post.author.name }}
         </p>
 
-        {% for paragraph in paragraphs %}
-            <p>{{ paragraph }}</p>
-        {% endfor %}
+        <div class="content">{{ body }}</div>
 
         {% if post.categories %}
             <p>Categories: {% for category in post.categories %}{{ category.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>

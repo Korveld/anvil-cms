@@ -63,13 +63,13 @@ async fn drafts_and_scheduled_posts_are_not_found(app: Application) -> laravel::
 }
 
 #[laravel::test]
-async fn post_content_is_escaped(app: Application) -> laravel::Result<()> {
+async fn markdown_is_rendered_and_sanitized(app: Application) -> laravel::Result<()> {
     Post::factory()
         .published()
         .state(|post, _| {
             post.title("<script>alert(1)</script>")
                 .slug("xss")
-                .content("<img src=x onerror=alert(1)>")
+                .content("Some **bold** text.\n\n<script>alert(2)</script>\n\n<img src=x onerror=alert(3)>\n\n[click](javascript:alert(4))")
         })
         .create()
         .await?;
@@ -77,9 +77,12 @@ async fn post_content_is_escaped(app: Application) -> laravel::Result<()> {
     app.get("/blog/xss")
         .await
         .assert_ok()
+        .assert_see_html("<strong>bold</strong>")
+        .assert_see_html("&lt;script&gt;alert(1)&lt;/script&gt;")
         .assert_dont_see_html("<script>alert(1)</script>")
-        .assert_dont_see_html("<img src=x")
-        .assert_see_html("&lt;script&gt;alert(1)&lt;/script&gt;");
+        .assert_dont_see_html("alert(2)")
+        .assert_dont_see_html("onerror")
+        .assert_dont_see_html("javascript:");
 
     Ok(())
 }

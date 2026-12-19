@@ -1,5 +1,6 @@
 pub mod dashboard;
 pub mod posts;
+pub mod previews;
 pub mod published_posts;
 pub mod restored_posts;
 pub mod sessions;

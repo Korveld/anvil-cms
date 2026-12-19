@@ -2,7 +2,7 @@
 @import '@fontsource-variable/inter';
 
 @source '../views/admin';
-@source '../js/admin.ts';
+@source '../js';
 
 @source not '../../src';
 @source not '../../storage';
@@ -77,5 +77,58 @@
 
     dialog::backdrop {
         background: rgb(9 9 11 / 0.6);
+    }
+}
+
+/* Rendered Markdown in the editor preview; the public theme gets its own styles in stage 3. */
+@layer components {
+    .ap-prose {
+        @apply space-y-4 text-base leading-relaxed text-fg;
+
+        & h1 {
+            @apply text-2xl font-bold tracking-tight;
+        }
+        & h2 {
+            @apply pt-2 text-xl font-semibold tracking-tight;
+        }
+        & h3 {
+            @apply text-lg font-semibold;
+        }
+        & a {
+            @apply font-medium text-accent-fg underline underline-offset-4;
+        }
+        & ul {
+            @apply list-disc space-y-1 pl-6;
+        }
+        & ol {
+            @apply list-decimal space-y-1 pl-6;
+        }
+        & blockquote {
+            @apply border-l-2 border-line-strong pl-4 text-fg-secondary;
+        }
+        & code {
+            @apply rounded bg-elevated px-1 py-0.5 font-mono text-sm;
+        }
+        & pre {
+            @apply overflow-x-auto rounded-lg border border-line bg-canvas p-4;
+        }
+        & pre code {
+            @apply bg-transparent p-0;
+        }
+        & img {
+            @apply max-w-full rounded-lg;
+        }
+        & hr {
+            @apply border-line;
+        }
+        & table {
+            @apply w-full border-collapse text-sm;
+        }
+        & th {
+            @apply border-b border-line-strong px-3 py-2 text-left font-semibold;
+        }
+        & td {
+            @apply border-b border-line px-3 py-2;
+        }
     }
 }

@@ -93,9 +93,13 @@ async fn the_post_form_renders(app: Application) -> laravel::Result<()> {
         .acting_as(&author)
         .await
         .assert_ok()
-        .assert_view_is("admin.posts.form")
-        .assert_see_text("News")
-        .assert_see_text("Save the draft first");
+        .assert_inertia()
+        .component("posts/Editor")
+        .equals("post", json!(null))
+        .equals("author", json!(author.name))
+        .equals("categories.0.name", json!("News"))
+        .equals("urls.save", json!("http://localhost:8000/admin/posts"))
+        .equals("urls.publication", json!(null));
 
     Ok(())
 }
@@ -221,7 +225,16 @@ async fn editors_update_anyones_post(app: Application) -> laravel::Result<()> {
         .acting_as(&editor)
         .await
         .assert_ok()
-        .assert_see_text("Move to trash");
+        .assert_inertia()
+        .component("posts/Editor")
+        .equals("post.id", json!(post.id))
+        .equals("post.tag_ids", json!([tag.id]))
+        .equals("post.deleted_at", json!(null))
+        .missing("post.author_id")
+        .equals(
+            "urls.trash",
+            json!(format!("http://localhost:8000/admin/posts/{}", post.id)),
+        );
 
     app.put(format!("/admin/posts/{}", post.id))
         .acting_as(&editor)
@@ -275,7 +288,8 @@ async fn authors_publish_schedule_and_unpublish_their_posts(app: Application) ->
     app.get(format!("/admin/posts/{}/edit", post.id))
         .acting_as(&author)
         .await
-        .assert_see_text("Unpublish");
+        .assert_inertia()
+        .equals("post.status", json!("published"));
 
     app.delete(&publication).acting_as(&author).await.assert_redirect();
     assert_eq!(Post::find_or_fail(post.id).await?.status, Status::Draft);
@@ -291,7 +305,8 @@ async fn authors_publish_schedule_and_unpublish_their_posts(app: Application) ->
     app.get(format!("/admin/posts/{}/edit", post.id))
         .acting_as(&author)
         .await
-        .assert_see_text("Cancel schedule");
+        .assert_inertia()
+        .equals("post.status", json!("scheduled"));
 
     Ok(())
 }
@@ -356,8 +371,9 @@ async fn trashed_posts_can_be_restored_as_drafts(app: Application) -> laravel::R
     app.get(format!("/admin/posts/{}/edit", post.id))
         .acting_as(&author)
         .await
-        .assert_see_text("This post is in the trash")
-        .assert_dont_see_text("Move to trash");
+        .assert_inertia()
+        .satisfies("post.deleted_at", |deleted_at: Option<String>| deleted_at.is_some())
+        .equals("trash_days", json!(30));
 
     app.post(format!("/admin/posts/{}/restoration", post.id))
         .acting_as(&author)

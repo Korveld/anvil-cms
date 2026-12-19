@@ -26,6 +26,7 @@ pub fn routes(route: &mut Router) {
             route.delete("/posts/{post}/publication", admin::published_posts::destroy);
             route.post("/posts/{post}/restoration", admin::restored_posts::store);
             route.delete("/trash/{post}", admin::trashed_posts::destroy);
+            route.post("/previews", admin::previews::store);
         });
     });
 
