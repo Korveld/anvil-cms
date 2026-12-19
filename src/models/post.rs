@@ -1,10 +1,10 @@
 use laravel::db::Condition;
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, BelongsToMany, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::User;
+use crate::models::{Category, Tag, User};
 
 #[model]
 pub struct Post {
@@ -22,6 +22,10 @@ pub struct Post {
 
     #[belongs_to]
     pub author: BelongsTo<User>,
+    #[belongs_to_many]
+    pub categories: BelongsToMany<Category>,
+    #[belongs_to_many]
+    pub tags: BelongsToMany<Tag>,
 }
 
 /// Publication status shared by posts and pages; `Scheduled` waits for its `published_at`...
