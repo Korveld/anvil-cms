@@ -18,11 +18,11 @@ pub struct Category {
 
 pub struct CategoryPolicy;
 
-/// Every role may pick categories for a post; changing the list is for admins and editors...
+/// Every role may pick categories for a post in the editor; the admin list and changing it are for admins and editors...
 #[policy]
 impl CategoryPolicy {
-    pub fn view_any(_user: &User) -> bool {
-        true
+    pub fn view_any(user: &User) -> bool {
+        user.manages_content()
     }
 
     pub fn create(user: &User) -> bool {

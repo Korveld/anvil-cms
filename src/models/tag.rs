@@ -18,11 +18,11 @@ pub struct Tag {
 
 pub struct TagPolicy;
 
-/// Every role may pick tags for a post; changing the list is for admins and editors, though authors may add new tags...
+/// Every role may pick tags for a post and add new ones in the editor; the admin list and changing it are for admins and editors...
 #[policy]
 impl TagPolicy {
-    pub fn view_any(_user: &User) -> bool {
-        true
+    pub fn view_any(user: &User) -> bool {
+        user.manages_content()
     }
 
     pub fn create(_user: &User) -> bool {

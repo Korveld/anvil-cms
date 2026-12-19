@@ -1,3 +1,4 @@
+pub mod categories;
 pub mod dashboard;
 pub mod editor;
 pub mod pages;
@@ -9,5 +10,7 @@ pub mod restored_pages;
 pub mod restored_posts;
 pub mod sessions;
 pub mod styleguide;
+pub mod tags;
+pub mod terms;
 pub mod trashed_pages;
 pub mod trashed_posts;

@@ -341,7 +341,7 @@ async fn slug_for(typed: Option<&str>, title: &str, except: Option<u64>) -> lara
     Ok(slug)
 }
 
-fn contains_pattern(search: &str) -> String {
+pub fn contains_pattern(search: &str) -> String {
     let escaped = search.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
 
     format!("%{escaped}%")

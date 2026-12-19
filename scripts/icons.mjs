@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const icons = [
     'external-link',
     'file-text',
+    'folder',
     'house',
     'image',
     'log-out',

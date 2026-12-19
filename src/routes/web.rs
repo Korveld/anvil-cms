@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 use laravel::routing::{Action, resource};
 
-use crate::http::handlers::admin::{pages, posts};
+use crate::http::handlers::admin::{categories, pages, posts, tags};
 use crate::http::handlers::{admin, blog, home};
 use crate::http::middleware::share_admin_context;
 
@@ -32,6 +32,8 @@ pub fn routes(route: &mut Router) {
             route.post("/pages/{page}/restoration", admin::restored_pages::store);
             route.delete("/trash/pages/{page}", admin::trashed_pages::destroy);
             route.post("/previews", admin::previews::store);
+            resource!(categories).except([Action::Create, Action::Show]);
+            resource!(tags).except([Action::Create, Action::Show]);
         });
     });
 
