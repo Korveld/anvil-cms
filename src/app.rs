@@ -14,6 +14,9 @@ pub fn configure() -> ApplicationBuilder {
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
+        .with_views(|views, _| {
+            views.share("app_version", env!("CARGO_PKG_VERSION"));
+        })
         .with_routing(|routing, _| {
             routing
                 .web(routes::web::routes)

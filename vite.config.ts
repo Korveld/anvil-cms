@@ -17,7 +17,7 @@ export default defineConfig(({ isSsrBuild }) => ({
     },
     plugins: lazyPlugins(() => [
         laravel({
-            input: 'resources/js/app.tsx',
+            input: ['resources/js/app.tsx', 'resources/js/admin.ts'],
             refresh: ['resources/views/**'],
             detectTls: false,
         }),

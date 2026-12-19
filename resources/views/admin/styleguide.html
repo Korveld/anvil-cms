@@ -1,0 +1,122 @@
+{% extends "admin.layouts.app" %}
+
+{% block title %}Styleguide{% endblock %}
+
+{% block actions %}{{ ui.button("New post", attrs={"disabled": true, "title": "Posts arrive in 2.3"}) }}{% endblock %}
+
+{% block content %}
+    <p class="max-w-2xl text-sm text-fg-secondary">
+        Every admin component in one place. Switch the theme in the header to check both palettes.
+        Components live in <code class="rounded bg-elevated px-1 py-0.5 text-xs">resources/views/admin/components/ui.html</code>.
+    </p>
+
+    {% call ui.card("Colours") %}
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            {%- for token in [
+                ["canvas", "bg-canvas"], ["surface", "bg-surface"], ["elevated", "bg-elevated"],
+                ["line", "bg-line"], ["line-strong", "bg-line-strong"], ["fg", "bg-fg"],
+                ["fg-secondary", "bg-fg-secondary"], ["fg-muted", "bg-fg-muted"], ["brand", "bg-brand"],
+                ["accent", "bg-accent"], ["accent-hover", "bg-accent-hover"], ["accent-subtle", "bg-accent-subtle"],
+                ["accent-fg", "bg-accent-fg"], ["success", "bg-success"], ["warning", "bg-warning"], ["danger", "bg-danger"],
+            ] %}
+                <div class="space-y-1.5">
+                    <div class="h-12 rounded-md border border-line {{ token[1] }}"></div>
+                    <p class="text-xs text-fg-secondary">{{ token[0] }}</p>
+                </div>
+            {%- endfor %}
+        </div>
+    {% endcall %}
+
+    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Metrics">
+        {% call ui.stat("Published posts", "142") %}{{ ui.badge("+12 this week", "success") }}{% endcall %}
+        {% call ui.stat("Drafts", "7") %}{{ ui.badge("3 by you") }}{% endcall %}
+        {% call ui.stat("Scheduled", "2") %}{{ ui.badge("Next in 2 hours", "accent") }}{% endcall %}
+        {{ ui.stat("Media", "1.2 GB") }}
+    </section>
+
+    {% call ui.card("Typography") %}
+        <div class="space-y-2">
+            <p class="text-2xl font-semibold tracking-tight">Forge your site with AnvilPress</p>
+            <p class="text-lg font-semibold">Section heading</p>
+            <p class="text-sm text-fg">Body text in Inter. Secure defaults, familiar WordPress concepts.</p>
+            <p class="text-sm text-fg-secondary">Secondary text for metadata and menus.</p>
+            <p class="text-sm text-fg-muted">Muted text for placeholders and hints.</p>
+            <p class="text-sm"><a href="#" class="font-medium text-accent-fg underline-offset-4 hover:underline">A link</a></p>
+        </div>
+    {% endcall %}
+
+    {% call ui.card("Buttons") %}
+        <div class="flex flex-wrap items-center gap-3">
+            {{ ui.button("Publish") }}
+            {{ ui.button("Save draft", "secondary") }}
+            {{ ui.button("Preview", "ghost") }}
+            {{ ui.button("Delete", "danger") }}
+            {{ ui.button("View site", "secondary", href=url("/")) }}
+            {{ ui.button("Disabled", attrs={"disabled": true}) }}
+        </div>
+    {% endcall %}
+
+    {% call ui.card("Form fields") %}
+        <form class="grid max-w-2xl gap-5" onsubmit="return false">
+            {{ ui.input("title", "Title", value="Hello, AnvilPress", hint="Shown in the browser tab and search results.") }}
+            {{ ui.input("slug", "Slug", value="hello anvilpress", error_message="The slug may only contain letters, numbers and dashes.") }}
+            {{ ui.input("password", "Password", type="password") }}
+            {{ ui.select("status", "Status", [["draft", "Draft"], ["scheduled", "Scheduled"], ["published", "Published"]], selected="scheduled") }}
+            {{ ui.textarea("content", "Content", value="Write your post in Markdown.", rows=4) }}
+            {{ ui.checkbox("remember", "Remember me", checked=true, hint="Stay signed in on this device.") }}
+        </form>
+    {% endcall %}
+
+    {% call ui.card("Badges") %}
+        <div class="flex flex-wrap items-center gap-2">
+            {{ ui.status_badge("draft") }}
+            {{ ui.status_badge("scheduled") }}
+            {{ ui.status_badge("published") }}
+            {{ ui.badge("Admin", "accent") }}
+            {{ ui.badge("Editor") }}
+            {{ ui.badge("Failed", "danger") }}
+        </div>
+    {% endcall %}
+
+    {% call ui.card("Alerts") %}
+        <div class="space-y-3">
+            {{ ui.alert("Changes are saved automatically every minute.") }}
+            {{ ui.alert("Post published.", "success") }}
+            {{ ui.alert("The post could not be saved.", "danger") }}
+        </div>
+    {% endcall %}
+
+    <section class="space-y-3">
+        <h2 class="text-sm font-semibold text-fg">Table and pagination</h2>
+        {% call ui.table(["Title", "Author", "Status", ""]) %}
+            {%- for row in paginator.data %}
+                <tr class="hover:bg-elevated/50">
+                    <td class="px-4 py-3.5 text-fg">{{ row.title }}</td>
+                    <td class="px-4 py-3.5 text-fg-secondary">{{ row.author }}</td>
+                    <td class="px-4 py-3.5">{{ ui.status_badge(row.status) }}</td>
+                    <td class="px-4 py-1.5 text-right">{{ ui.button("Edit", "ghost") }}</td>
+                </tr>
+            {%- endfor %}
+        {% endcall %}
+        {{ ui.pagination(paginator) }}
+    </section>
+
+    {% call ui.card("Confirmation dialog") %}
+        {{ ui.confirm("Delete this post?", "The post and its links to categories and tags are removed. This can't be undone.") }}
+    {% endcall %}
+
+    {# A block can't live inside a call block, so this section skips ui.card. #}
+    <section class="rounded-xl border border-line bg-surface">
+        <h2 class="border-b border-line px-5 py-4 text-base font-semibold text-fg">htmx fragment</h2>
+        <div class="flex flex-wrap items-center gap-4 p-5">
+            {{ ui.button("Refresh from the server", "secondary", attrs={
+                "hx-get": url("/admin/styleguide") ~ "?fragment=server_time",
+                "hx-target": "#server-time",
+                "hx-swap": "innerHTML",
+            }) }}
+            <p id="server-time" class="text-sm text-fg-secondary">
+                {%- block server_time %}Rendered at <time>{{ rendered_at }}</time> UTC{% endblock -%}
+            </p>
+        </div>
+    </section>
+{% endblock %}

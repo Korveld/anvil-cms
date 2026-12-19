@@ -1,0 +1,80 @@
+{% import "admin.components.ui" as ui %}
+{% from "admin.components.icons" import icon %}
+{% from "admin.components.logo" import logo %}
+{# [label, path, icon, exact]: an exact item is active only on its own path, the others on their subpages too. #}
+{% set menu = [
+    ["Dashboard", "/admin", "house", true],
+    ["Styleguide", "/admin/styleguide", "palette", false],
+] %}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+        <title>{% block title %}{% endblock %} · {{ app_name }} admin</title>
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" href="/anvilpress-favicon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <script nonce="{{ csp_nonce() }}">
+            (function () {
+                var theme = localStorage.getItem('theme');
+                if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+            })();
+        </script>
+        {{ vite("resources/js/admin.ts") }}
+    </head>
+    <body>
+        <div class="flex min-h-screen flex-col md:flex-row">
+            <aside class="flex shrink-0 flex-col border-b border-line bg-surface md:sticky md:top-0 md:h-screen md:w-64 md:border-r md:border-b-0">
+                <a href="{{ url("/admin") }}" class="flex items-center gap-3 border-line px-5 py-4 md:border-b md:py-5">
+                    {{ logo(attrs={"class": "h-7 w-auto text-fg"}) }}
+                    <span class="text-lg font-bold tracking-tight text-fg">Anvil<span class="text-brand">Press</span></span>
+                </a>
+
+                <nav aria-label="Main" class="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:py-4">
+                    {%- for item in menu %}
+                        {%- set active = (current_path == item[1] or current_path == item[1] ~ "/") if item[3] else current_path is startingwith(item[1]) %}
+                        <a href="{{ url(item[1]) }}"
+                           {% if active %}aria-current="page"{% endif %}
+                           class="relative flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium {{ "bg-accent-subtle text-accent-fg md:before:absolute md:before:inset-y-1 md:before:-left-3 md:before:w-[3px] md:before:rounded-r-full md:before:bg-brand" if active else "text-fg-secondary hover:bg-elevated hover:text-fg" }}">
+                            {{- icon(item[2]) }}{{ item[0] -}}
+                        </a>
+                    {%- endfor %}
+                    <a href="{{ url("/") }}" class="flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm text-fg-muted hover:bg-elevated hover:text-fg md:mt-auto">
+                        {{- icon("external-link") }}View site
+                    </a>
+                </nav>
+            </aside>
+
+            <div class="flex min-w-0 flex-1 flex-col">
+                <header class="flex flex-wrap items-center justify-between gap-4 border-b border-line px-6 py-4">
+                    <nav aria-label="Breadcrumb" class="text-sm text-fg-secondary">
+                        {%- block breadcrumbs %}<span class="text-fg" aria-current="page">{{ self.title() }}</span>{% endblock -%}
+                    </nav>
+
+                    <div class="flex items-center gap-3">
+                        <div x-data="themeSwitcher" role="group" aria-label="Theme" class="flex rounded-md border border-line-strong p-0.5">
+                            {%- for theme in [["system", "System theme", "monitor"], ["light", "Light theme", "sun"], ["dark", "Dark theme", "moon"]] %}
+                                <button type="button"
+                                        title="{{ theme[1] }}"
+                                        aria-label="{{ theme[1] }}"
+                                        x-on:click="choose('{{ theme[0] }}')"
+                                        x-bind:aria-pressed="isActive('{{ theme[0] }}')"
+                                        class="rounded p-1.5 text-fg-muted hover:text-fg aria-pressed:bg-elevated aria-pressed:text-fg">{{ icon(theme[2]) }}</button>
+                            {%- endfor %}
+                        </div>
+                        {%- block actions %}{% endblock %}
+                    </div>
+                </header>
+
+                <main class="flex-1 space-y-6 px-6 py-6">
+                    {{ ui.flash() }}
+                    {% block content %}{% endblock %}
+                </main>
+
+                <footer class="px-6 pb-4 text-right text-xs text-fg-muted">AnvilPress v{{ app_version }}</footer>
+            </div>
+        </div>
+    </body>
+</html>

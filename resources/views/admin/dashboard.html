@@ -1,0 +1,9 @@
+{% extends "admin.layouts.app" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+    {% call ui.card("Welcome") %}
+        <p class="text-sm text-fg-secondary">The dashboard fills in as the admin panel grows: drafts, scheduled posts, media and security at a glance.</p>
+    {% endcall %}
+{% endblock %}

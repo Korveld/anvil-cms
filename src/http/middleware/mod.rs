@@ -1,8 +1,10 @@
+mod admin_context;
 mod handle_inertia_requests;
 
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
+pub use admin_context::share_admin_context;
 pub use handle_inertia_requests::HandleInertiaRequests;
 
 #[middleware]

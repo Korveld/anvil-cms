@@ -1,0 +1,20 @@
+{% extends "layouts.site" %}
+
+{% block title %}Latest posts{% endblock %}
+
+{% block content %}
+    <h1>Latest posts</h1>
+
+    {% if posts %}
+        <ul>
+            {% for post in posts %}
+                <li>
+                    <a href="{{ route("posts::show", post.slug) }}">{{ post.title }}</a>
+                    <time datetime="{{ post.published_at }}">{{ post.published_at|date }}</time>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Nothing has been published yet.</p>
+    {% endif %}
+{% endblock %}
