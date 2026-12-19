@@ -1,7 +1,8 @@
+use laravel::auth::policy;
 use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::Post;
+use crate::models::{Post, User};
 
 #[model]
 pub struct Category {
@@ -13,6 +14,28 @@ pub struct Category {
 
     #[belongs_to_many]
     pub posts: BelongsToMany<Post>,
+}
+
+pub struct CategoryPolicy;
+
+/// Every role may pick categories for a post; changing the list is for admins and editors...
+#[policy]
+impl CategoryPolicy {
+    pub fn view_any(_user: &User) -> bool {
+        true
+    }
+
+    pub fn create(user: &User) -> bool {
+        user.manages_content()
+    }
+
+    pub fn update(user: &User, _category: &Category) -> bool {
+        user.manages_content()
+    }
+
+    pub fn delete(user: &User, _category: &Category) -> bool {
+        user.manages_content()
+    }
 }
 
 #[factory(Category)]

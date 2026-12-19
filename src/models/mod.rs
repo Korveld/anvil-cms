@@ -4,8 +4,8 @@ mod post;
 mod tag;
 mod user;
 
-pub use category::{Category, CategoryFactory};
-pub use page::{Page, PageFactory};
-pub use post::{Post, PostFactory, Status};
-pub use tag::{Tag, TagFactory};
-pub use user::{Role, User, UserFactory};
+pub use category::{Category, CategoryFactory, CategoryPolicy};
+pub use page::{Page, PageFactory, PagePolicy};
+pub use post::{Post, PostFactory, PostPolicy, Status};
+pub use tag::{Tag, TagFactory, TagPolicy};
+pub use user::{Role, User, UserFactory, UserPolicy};

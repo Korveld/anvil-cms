@@ -1,3 +1,4 @@
+use laravel::auth::policy;
 use laravel::db::Condition;
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::{Timestamp, ToSpan};
@@ -30,6 +31,35 @@ pub struct Page {
 impl Page {
     pub fn published() -> Condition {
         Page::status.eq(Status::Published) & Page::published_at.le(laravel::now())
+    }
+}
+
+pub struct PagePolicy;
+
+#[policy]
+impl PagePolicy {
+    pub fn view_any(user: &User) -> bool {
+        user.manages_content()
+    }
+
+    pub fn view(user: &User, _page: &Page) -> bool {
+        user.manages_content()
+    }
+
+    pub fn create(user: &User) -> bool {
+        user.manages_content()
+    }
+
+    pub fn update(user: &User, _page: &Page) -> bool {
+        user.manages_content()
+    }
+
+    pub fn publish(user: &User, _page: &Page) -> bool {
+        user.manages_content()
+    }
+
+    pub fn delete(user: &User, _page: &Page) -> bool {
+        user.manages_content()
     }
 }
 

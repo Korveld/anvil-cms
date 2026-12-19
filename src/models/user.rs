@@ -1,4 +1,4 @@
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::{Authenticatable, RememberToken, policy};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
@@ -28,6 +28,43 @@ pub enum Role {
     Admin,
     Editor,
     Author,
+}
+
+impl User {
+    pub fn is_admin(&self) -> bool {
+        self.role == Role::Admin
+    }
+
+    /// Admins and editors manage everyone's content; authors only their own...
+    pub fn manages_content(&self) -> bool {
+        matches!(self.role, Role::Admin | Role::Editor)
+    }
+}
+
+pub struct UserPolicy;
+
+#[policy]
+impl UserPolicy {
+    pub fn view_any(user: &User) -> bool {
+        user.is_admin()
+    }
+
+    pub fn create(user: &User) -> bool {
+        user.is_admin()
+    }
+
+    pub fn update(user: &User, _target: &User) -> bool {
+        user.is_admin()
+    }
+
+    /// Admins can't demote or delete themselves, so a site always keeps an admin...
+    pub fn change_role(user: &User, target: &User) -> bool {
+        user.is_admin() && user.id != target.id
+    }
+
+    pub fn delete(user: &User, target: &User) -> bool {
+        user.is_admin() && user.id != target.id
+    }
 }
 
 #[factory(User)]

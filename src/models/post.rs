@@ -1,3 +1,4 @@
+use laravel::auth::policy;
 use laravel::db::Condition;
 use laravel::model::{BelongsTo, BelongsToMany, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
@@ -40,6 +41,41 @@ pub enum Status {
 impl Post {
     pub fn published() -> Condition {
         Post::status.eq(Status::Published) & Post::published_at.le(laravel::now())
+    }
+}
+
+pub struct PostPolicy;
+
+#[policy]
+impl PostPolicy {
+    pub fn view_any(_user: &User) -> bool {
+        true
+    }
+
+    pub fn view(user: &User, post: &Post) -> bool {
+        Self::may_edit(user, post)
+    }
+
+    pub fn create(_user: &User) -> bool {
+        true
+    }
+
+    pub fn update(user: &User, post: &Post) -> bool {
+        Self::may_edit(user, post)
+    }
+
+    pub fn publish(user: &User, post: &Post) -> bool {
+        Self::may_edit(user, post)
+    }
+
+    pub fn delete(user: &User, post: &Post) -> bool {
+        Self::may_edit(user, post)
+    }
+}
+
+impl PostPolicy {
+    fn may_edit(user: &User, post: &Post) -> bool {
+        user.manages_content() || user.id == post.author_id
     }
 }
 
