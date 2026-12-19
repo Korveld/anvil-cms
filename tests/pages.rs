@@ -48,3 +48,44 @@ async fn only_published_pages_are_visible(_app: Application) -> laravel::Result<
 
     Ok(())
 }
+
+#[laravel::test]
+async fn children_of_different_parents_may_share_a_slug(_app: Application) -> laravel::Result<()> {
+    let company = Page::factory().create().await?;
+    let projects = Page::factory().create().await?;
+
+    for parent in [&company, &projects] {
+        Page::factory()
+            .for_(Page::parent, parent)
+            .state(|page, _| page.slug("team"))
+            .create()
+            .await?;
+    }
+
+    assert_eq!(Page::query().filter(Page::slug.eq("team")).count().await?, 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn siblings_may_not_share_a_slug(_app: Application) -> laravel::Result<()> {
+    let company = Page::factory().create().await?;
+    let team = Page::factory()
+        .for_(Page::parent, &company)
+        .state(|page, _| page.slug("team"));
+    team.clone().create().await?;
+
+    assert!(team.create().await.is_err());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn root_pages_may_not_share_a_slug(_app: Application) -> laravel::Result<()> {
+    let about = Page::factory().state(|page, _| page.slug("about"));
+    about.clone().create().await?;
+
+    assert!(about.create().await.is_err());
+
+    Ok(())
+}
