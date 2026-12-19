@@ -38,8 +38,8 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 | --- | --- | --- |
 | 0 | Setup: project scaffold, Docker, CI | ✅ Done (v0.0.1) |
 | 1 | Core: users, roles, posts, pages, taxonomies | ✅ Done (v0.0.2) |
-| 2 | Admin panel and media | 🚧 In progress |
-| 3 | Block editor | ⏳ Planned |
+| 2 | Admin panel and media | ✅ Done (v0.0.3) |
+| 3 | Block editor | 🚧 In progress |
 | 4 | Public site and themes | ⏳ Planned |
 | 5 | Security hardening | ⏳ Planned |
 | 6 | Extensibility: hooks, plugins, REST API | ⏳ Planned |
@@ -64,7 +64,7 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 ```shell
 git clone https://github.com/Korveld/anvilpress.git
 cd anvilpress
-git switch 0.0.3    # the current development branch
+git switch 0.0.4    # the current development branch
 
 npm run setup       # .env, PostgreSQL in Docker, npm packages, APP_KEY, migrations
 laravel user:create # the first admin account (there is no public registration)
