@@ -12,19 +12,30 @@ interface Term {
     name: string;
 }
 
-interface EditorPost {
+type Kind = 'post' | 'page';
+
+/** A post or a page: posts carry an excerpt and terms, pages a parent... */
+interface Entry {
     id: number;
     title: string;
     slug: string;
     content: string;
-    excerpt: string;
     status: Status;
     published_at: string | null;
     deleted_at: string | null;
     updated_at: string;
     author: string;
-    category_ids: number[];
-    tag_ids: number[];
+    excerpt?: string;
+    category_ids?: number[];
+    tag_ids?: number[];
+    parent_id?: number | null;
+}
+
+interface ParentOption {
+    id: number;
+    title: string;
+    path: string;
+    depth: number;
 }
 
 interface Urls {
@@ -39,10 +50,12 @@ interface Urls {
 }
 
 interface Props {
-    post: EditorPost | null;
+    kind: Kind;
+    entry: Entry | null;
     author: string;
-    categories: Term[];
-    tags: Term[];
+    categories?: Term[];
+    tags?: Term[];
+    parents?: ParentOption[];
     urls: Urls;
     trash_days: number;
     status?: string | null;
@@ -51,13 +64,29 @@ interface Props {
 
 type Mode = 'write' | 'split' | 'preview';
 
+const nouns: Record<Kind, { one: string; many: string }> = {
+    post: { one: 'post', many: 'Posts' },
+    page: { one: 'page', many: 'Pages' },
+};
+
 export default function Editor(props: Props) {
-    // A new post becomes an existing one after its first save; remounting resets the form to the saved values...
-    return <PostEditor key={props.post?.id ?? 'new'} {...props} />;
+    // A new entry becomes an existing one after its first save; remounting resets the form to the saved values...
+    return <EntryEditor key={`${props.kind}-${props.entry?.id ?? 'new'}`} {...props} />;
 }
 
-function PostEditor({ post, author, categories, tags, urls, trash_days, status, error }: Props) {
-    const form = useForm({
+function EntryEditor({
+    kind,
+    entry: post,
+    author,
+    categories = [],
+    tags = [],
+    parents = [],
+    urls,
+    trash_days,
+    status,
+    error,
+}: Props) {
+    const form = useForm<FormData>({
         title: post?.title ?? '',
         slug: post?.slug ?? '',
         content: post?.content ?? '',
@@ -65,9 +94,17 @@ function PostEditor({ post, author, categories, tags, urls, trash_days, status, 
         category_ids: post?.category_ids ?? [],
         tag_ids: post?.tag_ids ?? [],
         new_tags: '',
+        parent_id: post?.parent_id ?? null,
     });
     const [mode, setMode] = useState<Mode>('write');
     const trashed = post?.deleted_at != null;
+    const noun = nouns[kind];
+
+    form.transform(({ title, slug, content, excerpt, category_ids, tag_ids, new_tags, parent_id }) =>
+        kind === 'post'
+            ? { title, slug, content, excerpt, category_ids, tag_ids, new_tags }
+            : { title, slug, content, parent_id },
+    );
 
     function save(event?: FormEvent) {
         event?.preventDefault();
@@ -88,27 +125,44 @@ function PostEditor({ post, author, categories, tags, urls, trash_days, status, 
 
     return (
         <>
-            <Head title={post ? `Edit: ${post.title}` : 'New post'} />
+            <Head title={post ? `Edit: ${post.title}` : `New ${noun.one}`} />
 
             <form onSubmit={save} className="flex h-screen flex-col">
-                <TopBar post={post} form={form} mode={mode} setMode={setMode} urls={urls} trashed={trashed} />
+                <TopBar
+                    kind={kind}
+                    post={post}
+                    form={form}
+                    mode={mode}
+                    setMode={setMode}
+                    urls={urls}
+                    trashed={trashed}
+                />
                 <Flash status={status} error={error} />
 
                 <div className="flex min-h-0 flex-1">
                     <main className="min-w-0 flex-1 overflow-y-auto bg-canvas px-4 py-8 sm:px-8">
-                        {trashed && post && <TrashedBanner post={post} urls={urls} days={trash_days} />}
+                        {trashed && post && <TrashedBanner kind={kind} post={post} urls={urls} days={trash_days} />}
                         <fieldset disabled={trashed} className={trashed ? 'opacity-60' : ''}>
-                            <Document post={post} author={author} form={form} mode={mode} previewUrl={urls.preview} />
+                            <Document
+                                kind={kind}
+                                post={post}
+                                author={author}
+                                form={form}
+                                mode={mode}
+                                previewUrl={urls.preview}
+                            />
                         </fieldset>
                     </main>
 
                     <aside className="hidden w-80 shrink-0 overflow-y-auto border-l border-line bg-surface lg:block">
                         <fieldset disabled={trashed} className="contents">
                             <DocumentPanel
+                                kind={kind}
                                 post={post}
                                 form={form}
                                 categories={categories}
                                 tags={tags}
+                                parents={parents}
                                 urls={urls}
                                 trashed={trashed}
                             />
@@ -120,19 +174,21 @@ function PostEditor({ post, author, categories, tags, urls, trash_days, status, 
     );
 }
 
-type Form = ReturnType<
-    typeof useForm<{
-        title: string;
-        slug: string;
-        content: string;
-        excerpt: string;
-        category_ids: number[];
-        tag_ids: number[];
-        new_tags: string;
-    }>
->;
+interface FormData {
+    title: string;
+    slug: string;
+    content: string;
+    excerpt: string;
+    category_ids: number[];
+    tag_ids: number[];
+    new_tags: string;
+    parent_id: number | null;
+}
+
+type Form = ReturnType<typeof useForm<FormData>>;
 
 function TopBar({
+    kind,
     post,
     form,
     mode,
@@ -140,7 +196,8 @@ function TopBar({
     urls,
     trashed,
 }: {
-    post: EditorPost | null;
+    kind: Kind;
+    post: Entry | null;
     form: Form;
     mode: Mode;
     setMode: (mode: Mode) => void;
@@ -154,7 +211,7 @@ function TopBar({
                 className="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-3 py-1.5 text-sm text-fg hover:bg-elevated"
             >
                 <ArrowLeft className="size-4" aria-hidden />
-                Posts
+                {nouns[kind].many}
             </a>
             <span className="hidden h-6 w-px bg-line sm:block" />
             <span className="hidden items-center gap-2 text-sm font-bold tracking-tight text-fg sm:inline-flex">
@@ -166,7 +223,7 @@ function TopBar({
             {post ? <StatusBadge status={post.status} /> : <Badge>New</Badge>}
 
             <p className="hidden min-w-0 flex-1 truncate text-center text-sm text-fg-secondary md:block">
-                {post ? 'Editing: ' : 'New post: '}
+                {post ? 'Editing: ' : `New ${nouns[kind].one}: `}
                 <span className="font-medium text-fg">{form.data.title || 'Untitled'}</span>
             </p>
 
@@ -193,7 +250,7 @@ function TopBar({
     );
 }
 
-function SaveState({ post, form }: { post: EditorPost | null; form: Form }) {
+function SaveState({ post, form }: { post: Entry | null; form: Form }) {
     const savedAgo = useRelativeTime(post?.updated_at ?? null);
 
     let text = savedAgo ? `Saved ${savedAgo}` : 'Not saved yet';
@@ -247,12 +304,12 @@ function Flash({ status, error }: { status?: string | null; error?: string | nul
     );
 }
 
-function TrashedBanner({ post, urls, days }: { post: EditorPost; urls: Urls; days: number }) {
+function TrashedBanner({ kind, post, urls, days }: { kind: Kind; post: Entry; urls: Urls; days: number }) {
     return (
         <div className="mx-auto mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-4 rounded-xl border border-warning/30 bg-warning/10 px-5 py-4">
             <p className="text-sm text-fg">
-                This post is in the trash and will be deleted for good {days} days after {formatDate(post.deleted_at)}.
-                Restore it to edit or publish it again.
+                This {nouns[kind].one} is in the trash and will be deleted for good {days} days after{' '}
+                {formatDate(post.deleted_at)}. Restore it to edit or publish it again.
             </p>
             <div className="flex gap-2">
                 {urls.restoration && (
@@ -280,13 +337,15 @@ function TrashedBanner({ post, urls, days }: { post: EditorPost; urls: Urls; day
 }
 
 function Document({
+    kind,
     post,
     author,
     form,
     mode,
     previewUrl,
 }: {
-    post: EditorPost | null;
+    kind: Kind;
+    post: Entry | null;
     author: string;
     form: Form;
     mode: Mode;
@@ -308,7 +367,7 @@ function Document({
                 rows={1}
                 value={form.data.title}
                 onChange={(event) => form.setData('title', event.target.value.replace(/\n/g, ' '))}
-                placeholder="Post title"
+                placeholder={kind === 'post' ? 'Post title' : 'Page title'}
                 maxLength={255}
                 className="field-sizing-content w-full resize-none bg-transparent text-3xl font-bold tracking-tight text-fg placeholder:text-fg-muted focus:outline-none"
             />
@@ -359,32 +418,64 @@ function Document({
 }
 
 function DocumentPanel({
+    kind,
     post,
     form,
     categories,
     tags,
+    parents,
     urls,
     trashed,
 }: {
-    post: EditorPost | null;
+    kind: Kind;
+    post: Entry | null;
     form: Form;
     categories: Term[];
     tags: Term[];
+    parents: ParentOption[];
     urls: Urls;
     trashed: boolean;
 }) {
-    const blogPrefix = '/blog/';
+    const parent = parents.find((option) => option.id === form.data.parent_id);
+    const prefix = kind === 'post' ? '/blog/' : `${parent?.path ?? ''}/`;
 
     return (
         <div className="divide-y divide-line">
             <Section title="Publishing">
                 <div className="space-y-4">
+                    {kind === 'page' && (
+                        <div>
+                            <label htmlFor="page-parent" className="mb-1.5 block text-sm text-fg-secondary">
+                                Parent page
+                            </label>
+                            <select
+                                id="page-parent"
+                                value={form.data.parent_id ?? ''}
+                                onChange={(event) =>
+                                    form.setData('parent_id', event.target.value ? Number(event.target.value) : null)
+                                }
+                                className={controlClasses}
+                            >
+                                <option value="">None (top level)</option>
+                                {parents.map((option) => (
+                                    <option key={option.id} value={option.id}>
+                                        {'— '.repeat(option.depth)}
+                                        {option.title}
+                                    </option>
+                                ))}
+                            </select>
+                            <FieldError message={form.errors.parent_id} />
+                        </div>
+                    )}
+
                     <div>
                         <label htmlFor="post-slug" className="mb-1.5 block text-sm text-fg-secondary">
                             URL slug
                         </label>
                         <div className="flex items-center gap-1 rounded-md border border-line-strong bg-surface pr-1 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30">
-                            <span className="pl-3 text-sm text-fg-muted">{blogPrefix}</span>
+                            <span className="max-w-32 truncate pl-3 text-sm text-fg-muted" title={prefix}>
+                                {prefix}
+                            </span>
                             <input
                                 id="post-slug"
                                 value={form.data.slug}
@@ -392,7 +483,7 @@ function DocumentPanel({
                                 placeholder="from-the-title"
                                 className="min-w-0 flex-1 bg-transparent py-2 text-sm text-fg placeholder:text-fg-muted focus:outline-none"
                             />
-                            {post && <CopyButton text={urls.public ?? ''} />}
+                            {post && urls.public && <CopyButton text={urls.public} />}
                         </div>
                         <FieldError message={form.errors.slug} />
                     </div>
@@ -407,6 +498,44 @@ function DocumentPanel({
                 </div>
             </Section>
 
+            {kind === 'post' ? (
+                <PostMetadata form={form} categories={categories} tags={tags} prefix={prefix} />
+            ) : (
+                <Section title="Search preview">
+                    <SearchPreview form={form} prefix={prefix} />
+                </Section>
+            )}
+
+            {post && urls.trash && !trashed && (
+                <Section>
+                    <NativeForm action={urls.trash} method="DELETE">
+                        <button
+                            type="submit"
+                            className="inline-flex items-center gap-2 text-sm font-medium text-danger hover:underline"
+                        >
+                            <Trash2 className="size-4" aria-hidden />
+                            Move to trash
+                        </button>
+                    </NativeForm>
+                </Section>
+            )}
+        </div>
+    );
+}
+
+function PostMetadata({
+    form,
+    categories,
+    tags,
+    prefix,
+}: {
+    form: Form;
+    categories: Term[];
+    tags: Term[];
+    prefix: string;
+}) {
+    return (
+        <>
             <Section title="Metadata & SEO">
                 <label htmlFor="post-excerpt" className="mb-1.5 block text-sm text-fg-secondary">
                     Excerpt
@@ -423,16 +552,7 @@ function DocumentPanel({
                 <FieldError message={form.errors.excerpt} />
 
                 <p className="mt-4 mb-1.5 text-sm text-fg-secondary">Search preview</p>
-                <div className="space-y-0.5 rounded-md border border-line bg-canvas p-3">
-                    <p className="truncate text-sm font-medium text-success">{form.data.title || 'Untitled'}</p>
-                    <p className="truncate text-xs text-fg-muted">
-                        {blogPrefix}
-                        {form.data.slug || 'from-the-title'}
-                    </p>
-                    <p className="line-clamp-3 text-xs text-fg-secondary">
-                        {summary(form.data.excerpt, form.data.content)}
-                    </p>
-                </div>
+                <SearchPreview form={form} prefix={prefix} />
             </Section>
 
             <Section title="Categories">
@@ -465,35 +585,24 @@ function DocumentPanel({
                 <p className="mt-1.5 text-xs text-fg-muted">Separate new tags with commas.</p>
                 <FieldError message={form.errors.new_tags ?? form.errors.tag_ids} />
             </Section>
+        </>
+    );
+}
 
-            {post && urls.trash && !trashed && (
-                <Section>
-                    <NativeForm action={urls.trash} method="DELETE">
-                        <button
-                            type="submit"
-                            className="inline-flex items-center gap-2 text-sm font-medium text-danger hover:underline"
-                        >
-                            <Trash2 className="size-4" aria-hidden />
-                            Move to trash
-                        </button>
-                    </NativeForm>
-                </Section>
-            )}
+function SearchPreview({ form, prefix }: { form: Form; prefix: string }) {
+    return (
+        <div className="space-y-0.5 rounded-md border border-line bg-canvas p-3">
+            <p className="truncate text-sm font-medium text-success">{form.data.title || 'Untitled'}</p>
+            <p className="truncate text-xs text-fg-muted">
+                {prefix}
+                {form.data.slug || 'from-the-title'}
+            </p>
+            <p className="line-clamp-3 text-xs text-fg-secondary">{summary(form.data.excerpt, form.data.content)}</p>
         </div>
     );
 }
 
-function Publication({
-    post,
-    urls,
-    dirty,
-    trashed,
-}: {
-    post: EditorPost;
-    urls: Urls;
-    dirty: boolean;
-    trashed: boolean;
-}) {
+function Publication({ post, urls, dirty, trashed }: { post: Entry; urls: Urls; dirty: boolean; trashed: boolean }) {
     const errors = usePage<{ errors: Record<string, string> }>().props.errors;
     const [publishAt, setPublishAt] = useState('');
 
@@ -735,5 +844,5 @@ function summary(excerpt: string, content: string) {
         .filter(Boolean)
         .join(' ');
 
-    return text.length > 160 ? `${text.slice(0, 160).trimEnd()}…` : text || 'The start of the post appears here.';
+    return text.length > 160 ? `${text.slice(0, 160).trimEnd()}…` : text || 'The start of the text appears here.';
 }

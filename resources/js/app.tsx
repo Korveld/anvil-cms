@@ -2,7 +2,7 @@ import { createInertiaApp, router } from '@inertiajs/react';
 
 import { releaseReloadStreamsOnPageHide } from './dev-reload';
 
-if (import.meta.env.DEV) releaseReloadStreamsOnPageHide();
+if (import.meta.env.DEV && typeof window !== 'undefined') releaseReloadStreamsOnPageHide();
 
 void createInertiaApp({
     serverHead: true,

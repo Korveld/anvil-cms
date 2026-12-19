@@ -1,5 +1,5 @@
-use app::actions::{posts, publishing};
-use app::models::{Post, Status};
+use app::actions::{pages, posts, publishing};
+use app::models::{Page, Post, Status};
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 
@@ -60,6 +60,58 @@ async fn a_summary_falls_back_to_the_start_of_the_content(_app: Application) -> 
         .create()
         .await?;
     assert_eq!(post.summary(), "Short and sweet.");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn trashed_pages_are_emptied_after_thirty_days_with_their_subpages(app: Application) -> laravel::Result<()> {
+    let parent = Page::factory()
+        .state(|page, _| page.deleted_at(laravel::now() - 31.days()))
+        .create()
+        .await?;
+    let child = Page::factory()
+        .for_(Page::parent, &parent)
+        .state(|page, _| page.deleted_at(laravel::now() - 32.days()))
+        .create()
+        .await?;
+    let recent = Page::factory()
+        .state(|page, _| page.deleted_at(laravel::now() - 29.days()))
+        .create()
+        .await?;
+    let live = Page::factory().create().await?;
+
+    assert_eq!(pages::empty_trash(posts::TRASH_DAYS).await?, 2);
+
+    app.assert_model_missing(&parent).await;
+    app.assert_model_missing(&child).await;
+    app.assert_model_exists(&recent).await;
+    app.assert_model_exists(&live).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn trashed_pages_are_never_published_or_shown(app: Application) -> laravel::Result<()> {
+    let page = Page::factory()
+        .state(|page, _| {
+            page.status(Status::Scheduled)
+                .published_at(laravel::now() + 1.hour())
+                .deleted_at(laravel::now())
+        })
+        .create()
+        .await?;
+    Page::factory()
+        .published()
+        .state(|page, _| page.deleted_at(laravel::now()))
+        .create()
+        .await?;
+
+    app.travel(2.hours());
+
+    assert_eq!(publishing::publish_due().await?, 0);
+    assert_eq!(Page::find_or_fail(page.id).await?.status, Status::Scheduled);
+    assert_eq!(Page::query().filter(Page::published()).count().await?, 0);
 
     Ok(())
 }

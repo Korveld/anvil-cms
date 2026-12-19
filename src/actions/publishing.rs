@@ -17,7 +17,9 @@ pub async fn publish_due() -> laravel::Result<u64> {
     .await?;
 
     let pages = update!(
-        Page::query().filter(Page::status.eq(Status::Scheduled) & Page::published_at.le(now)) {
+        Page::query().filter(
+            Page::status.eq(Status::Scheduled) & Page::published_at.le(now) & Page::not_trashed()
+        ) {
             status: Status::Published,
         }
     )

@@ -17,6 +17,8 @@ pub struct Page {
     #[default]
     pub status: Status,
     pub published_at: Option<Timestamp>,
+    /// Set while the page is in the trash...
+    pub deleted_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -28,9 +30,41 @@ pub struct Page {
     pub author: BelongsTo<User>,
 }
 
+/// First path segments the site's own routes use, now or in later stages, so a root page can't take them...
+pub const RESERVED_SLUGS: &[&str] = &[
+    "admin",
+    "api",
+    "author",
+    "blog",
+    "broadcasting",
+    "build",
+    "category",
+    "feed",
+    "login",
+    "logout",
+    "media",
+    "register",
+    "search",
+    "storage",
+    "tag",
+    "up",
+];
+
 impl Page {
     pub fn published() -> Condition {
-        Page::status.eq(Status::Published) & Page::published_at.le(laravel::now())
+        Page::status.eq(Status::Published) & Page::published_at.le(laravel::now()) & Page::not_trashed()
+    }
+
+    pub fn not_trashed() -> Condition {
+        Page::deleted_at.is_null()
+    }
+
+    pub fn trashed() -> Condition {
+        Page::deleted_at.is_not_null()
+    }
+
+    pub fn is_trashed(&self) -> bool {
+        self.deleted_at.is_some()
     }
 }
 

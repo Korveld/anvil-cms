@@ -94,8 +94,9 @@ async fn the_post_form_renders(app: Application) -> laravel::Result<()> {
         .await
         .assert_ok()
         .assert_inertia()
-        .component("posts/Editor")
-        .equals("post", json!(null))
+        .component("Editor")
+        .equals("kind", json!("post"))
+        .equals("entry", json!(null))
         .equals("author", json!(author.name))
         .equals("categories.0.name", json!("News"))
         .satisfies("urls.save", |url: String| url.ends_with("/admin/posts"))
@@ -226,11 +227,11 @@ async fn editors_update_anyones_post(app: Application) -> laravel::Result<()> {
         .await
         .assert_ok()
         .assert_inertia()
-        .component("posts/Editor")
-        .equals("post.id", json!(post.id))
-        .equals("post.tag_ids", json!([tag.id]))
-        .equals("post.deleted_at", json!(null))
-        .missing("post.author_id")
+        .component("Editor")
+        .equals("entry.id", json!(post.id))
+        .equals("entry.tag_ids", json!([tag.id]))
+        .equals("entry.deleted_at", json!(null))
+        .missing("entry.author_id")
         .satisfies("urls.trash", |url: String| {
             url.ends_with(&format!("/admin/posts/{}", post.id))
         });
@@ -288,7 +289,7 @@ async fn authors_publish_schedule_and_unpublish_their_posts(app: Application) ->
         .acting_as(&author)
         .await
         .assert_inertia()
-        .equals("post.status", json!("published"));
+        .equals("entry.status", json!("published"));
 
     app.delete(&publication).acting_as(&author).await.assert_redirect();
     assert_eq!(Post::find_or_fail(post.id).await?.status, Status::Draft);
@@ -305,7 +306,7 @@ async fn authors_publish_schedule_and_unpublish_their_posts(app: Application) ->
         .acting_as(&author)
         .await
         .assert_inertia()
-        .equals("post.status", json!("scheduled"));
+        .equals("entry.status", json!("scheduled"));
 
     Ok(())
 }
@@ -371,7 +372,7 @@ async fn trashed_posts_can_be_restored_as_drafts(app: Application) -> laravel::R
         .acting_as(&author)
         .await
         .assert_inertia()
-        .satisfies("post.deleted_at", |deleted_at: Option<String>| deleted_at.is_some())
+        .satisfies("entry.deleted_at", |deleted_at: Option<String>| deleted_at.is_some())
         .equals("trash_days", json!(30));
 
     app.post(format!("/admin/posts/{}/restoration", post.id))

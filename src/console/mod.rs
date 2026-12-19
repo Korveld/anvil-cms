@@ -26,6 +26,7 @@ async fn publish_due() -> laravel::Result<()> {
 
 async fn empty_trash() -> laravel::Result<()> {
     actions::posts::empty_trash(actions::posts::TRASH_DAYS).await?;
+    actions::pages::empty_trash(actions::posts::TRASH_DAYS).await?;
 
     Ok(())
 }

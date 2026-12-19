@@ -1,8 +1,13 @@
 pub mod dashboard;
+pub mod editor;
+pub mod pages;
 pub mod posts;
 pub mod previews;
+pub mod published_pages;
 pub mod published_posts;
+pub mod restored_pages;
 pub mod restored_posts;
 pub mod sessions;
 pub mod styleguide;
+pub mod trashed_pages;
 pub mod trashed_posts;

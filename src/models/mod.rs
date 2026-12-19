@@ -5,7 +5,7 @@ mod tag;
 mod user;
 
 pub use category::{Category, CategoryFactory, CategoryPolicy};
-pub use page::{Page, PageFactory, PagePolicy};
+pub use page::{Page, PageFactory, PagePolicy, RESERVED_SLUGS};
 pub use post::{Post, PostFactory, PostPolicy, Status};
 pub use tag::{Tag, TagFactory, TagPolicy};
 pub use user::{Role, User, UserFactory, UserPolicy};

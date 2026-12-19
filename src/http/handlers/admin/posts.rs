@@ -9,6 +9,7 @@ use laravel::view::View;
 use serde::Serialize;
 
 use crate::actions;
+use crate::http::handlers::admin::editor::EditorUrls;
 use crate::http::handlers::admin::{previews, published_posts, restored_posts, trashed_posts};
 use crate::http::handlers::blog;
 use crate::models::{Category, Post, PostPolicy, Status, Tag, User};
@@ -230,19 +231,6 @@ struct Term {
     name: String,
 }
 
-/// Where the editor sends each action, built from the routes so a renamed route can't break it...
-#[derive(Serialize)]
-struct EditorUrls {
-    index: String,
-    save: String,
-    preview: String,
-    publication: Option<String>,
-    restoration: Option<String>,
-    trash: Option<String>,
-    delete_forever: Option<String>,
-    public: Option<String>,
-}
-
 async fn editor(user: &User, post: Option<Post>) -> laravel::Result<Page> {
     let categories: Vec<Term> = Category::query()
         .order_by(Category::name)
@@ -294,9 +282,10 @@ async fn editor(user: &User, post: Option<Post>) -> laravel::Result<Page> {
     };
 
     Ok(inertia::render(
-        "posts/Editor",
+        "Editor",
         props! {
-            post => post,
+            kind => "post",
+            entry => post,
             author => user.name.clone(),
             categories => categories,
             tags => tags,
