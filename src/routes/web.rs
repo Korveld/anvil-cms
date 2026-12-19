@@ -3,7 +3,7 @@ use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 use laravel::routing::{Action, resource};
 
-use crate::http::handlers::admin::{categories, pages, posts, tags};
+use crate::http::handlers::admin::{categories, pages, posts, tags, users};
 use crate::http::handlers::{admin, blog, home};
 use crate::http::middleware::share_admin_context;
 
@@ -20,6 +20,9 @@ pub fn routes(route: &mut Router) {
         route.middleware((Authenticate, share_admin_context)).group(|route| {
             route.get("/", admin::dashboard::show);
             route.post("/logout", admin::sessions::destroy);
+            route.get("/profile", admin::profile::edit);
+            route.put("/profile", admin::profile::update);
+            route.put("/profile/password", admin::profile_passwords::update);
             route.get("/styleguide", admin::styleguide::show);
 
             resource!(posts).except([Action::Show]);
@@ -35,6 +38,7 @@ pub fn routes(route: &mut Router) {
             route.post("/previews", admin::previews::store);
             resource!(categories).except([Action::Create, Action::Show]);
             resource!(tags).except([Action::Create, Action::Show]);
+            resource!(users).except([Action::Show]);
             route.get("/media", admin::media::index);
             // Twenty files of up to MAX_UPLOAD_KILOBYTES each, plus the form around them...
             route

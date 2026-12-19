@@ -103,7 +103,12 @@
     </section>
 
     {% call ui.card("Confirmation dialog") %}
-        {{ ui.confirm("Delete this post?", "The post and its links to categories and tags are removed. This can't be undone.") }}
+        <div class="flex flex-wrap gap-3">
+            {{ ui.confirm("Delete this post?", "The post and its links to categories and tags are removed. This can't be undone.") }}
+            {% call ui.confirm("Delete this user?", "Their posts go to the person you choose.", trigger="Delete with a choice") %}
+                {{ ui.select("heir", "Give their posts to", [["1", "Admin"], ["2", "Editor"]]) }}
+            {% endcall %}
+        </div>
     {% endcall %}
 
     {# A block can't live inside a call block, so this section skips ui.card. #}

@@ -9,6 +9,7 @@
     ["Categories", "/admin/categories", "folder", false, can_manage_terms],
     ["Tags", "/admin/tags", "tags", false, can_manage_terms],
     ["Media", "/admin/media", "image", false, true],
+    ["Users", "/admin/users", "users", false, can_manage_users],
     ["Styleguide", "/admin/styleguide", "palette", false, true],
 ] %}
 <!DOCTYPE html>
@@ -44,10 +45,10 @@
                         <span aria-hidden="true" class="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-sm font-semibold text-accent-fg">
                             {{- current_user.name[:1]|upper -}}
                         </span>
-                        <span class="min-w-0 flex-1" title="{{ current_user.email }}">
-                            <span class="block truncate text-sm font-medium text-fg">{{ current_user.name }}</span>
+                        <a href="{{ route("profile::edit") }}" class="group min-w-0 flex-1" title="Your profile ({{ current_user.email }})">
+                            <span class="block truncate text-sm font-medium text-fg group-hover:text-accent-fg">{{ current_user.name }}</span>
                             <span class="block truncate text-xs text-fg-muted">{{ current_user.role|capitalize }}</span>
-                        </span>
+                        </a>
                         <form method="POST" action="{{ route("sessions::destroy") }}">
                             {{ csrf_field() }}
                             <button type="submit" title="Sign out" aria-label="Sign out" class="rounded-md p-2 text-fg-muted hover:bg-elevated hover:text-fg">{{ icon("log-out") }}</button>

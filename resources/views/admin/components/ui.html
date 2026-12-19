@@ -205,7 +205,8 @@
     {%- if session("error") %}{{ alert(session("error"), "danger") }}{% endif %}
 {%- endmacro %}
 
-{# A trigger button and a modal that sends DELETE to `action`; without an action the dialog only closes. #}
+{# A trigger button and a modal that sends DELETE to `action`; without an action the dialog only closes.
+   Called as a block ({% call ui.confirm(...) %}…{% endcall %}), its content adds fields to the form. #}
 {% macro confirm(title, message, action=none, trigger="Delete", confirm_label="Delete") -%}
     <div x-data="confirmDialog">
         {{ button(trigger, "danger", attrs={"x-on:click": "open()"}) }}
@@ -217,6 +218,7 @@
                 {%- endif %}
                 <h2 class="text-base font-semibold">{{ title }}</h2>
                 <p class="text-sm text-fg-secondary">{{ message }}</p>
+                {%- if caller is defined %}{{ caller() }}{% endif %}
                 <div class="flex justify-end gap-2">
                     {{ button("Cancel", "secondary", attrs={"x-on:click": "close()"}) }}
                     {{ button(confirm_label, "danger", attrs={"type": "submit"}) }}

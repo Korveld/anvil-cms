@@ -1,0 +1,67 @@
+{% extends "admin.layouts.app" %}
+{# Creates a user when `target` is none, edits it otherwise. #}
+
+{% block title %}{{ "Edit user: " ~ target.name if target else "New user" }}{% endblock %}
+
+{% block breadcrumbs %}
+    <a href="{{ route("users::index") }}" class="hover:text-fg">Users</a>
+    <span class="mx-1.5 text-fg-muted">/</span>
+    <span class="text-fg" aria-current="page">{{ target.name if target else "New user" }}</span>
+{% endblock %}
+
+{% block content %}
+    <div class="max-w-xl space-y-6">
+        {% call ui.card("Account" if target else "New user") %}
+            <form method="POST" action="{{ route("users::update", target) if target else route("users::store") }}" class="space-y-4">
+                {{ csrf_field() }}
+                {%- if target %}<input type="hidden" name="_method" value="PUT">{% endif %}
+                {{ ui.input("name", "Name", value=target.name if target else none, attrs={"required": true, "maxlength": 255, "autocomplete": "off"}) }}
+                {{ ui.input("email", "Email", type="email", value=target.email if target else none, attrs={"required": true, "maxlength": 255, "autocomplete": "off"}) }}
+
+                {%- if can_change_role %}
+                    {{ ui.select("role", "Role", roles, selected=target.role if target else "author",
+                        hint="Admins manage everything, including users; editors manage all posts, pages, categories and tags; authors write their own posts.") }}
+                {%- else %}
+                    <div class="space-y-1.5">
+                        <p class="text-sm font-medium text-fg">Role</p>
+                        <p class="text-sm text-fg-secondary">{{ target.role|capitalize }} — you can't change your own role, so the site always keeps an admin.</p>
+                    </div>
+                {%- endif %}
+
+                {%- if is_self %}
+                    <p class="text-sm text-fg-secondary">Change your password on <a href="{{ route("profile::edit") }}" class="font-medium text-accent-fg hover:underline">your profile</a>.</p>
+                {%- else %}
+                    {{ ui.input("password", "New password" if target else "Password", type="password",
+                        hint="Leave empty to keep the current one. Setting a new one signs the user out everywhere." if target else "At least 8 characters.",
+                        attrs={"autocomplete": "new-password", "required": true if not target else none}) }}
+                    {{ ui.input("password_confirmation", "Repeat the password", type="password", attrs={"autocomplete": "new-password", "required": true if not target else none}) }}
+                {%- endif %}
+
+                <div class="flex gap-2">
+                    {{ ui.button("Save" if target else "Create user", attrs={"type": "submit"}) }}
+                    {{ ui.button("Cancel", "secondary", href=route("users::index")) }}
+                </div>
+            </form>
+        {% endcall %}
+
+        {%- if target and can_delete %}
+            {% call ui.card("Delete user") %}
+                <div class="space-y-4">
+                    {%- if error("reassign_to") %}{{ ui.alert(error("reassign_to"), "danger") }}{% endif %}
+                    <p class="text-sm text-fg-secondary">
+                        {%- if authored.posts or authored.pages or authored.media %}
+                            {{ target.name }} has {{ authored.posts }} {{ "post" if authored.posts == 1 else "posts" }}, {{ authored.pages }} {{ "page" if authored.pages == 1 else "pages" }} and {{ authored.media }} {{ "file" if authored.media == 1 else "files" }}, trash included. They go to the person you choose, nothing is deleted.
+                        {%- else %}
+                            {{ target.name }} has no posts, pages or files.
+                        {%- endif %}
+                    </p>
+                    {% call ui.confirm("Delete " ~ target.name ~ "?", "They can no longer sign in. This can't be undone.", action=route("users::destroy", target), trigger="Delete user") %}
+                        {%- if authored.posts or authored.pages or authored.media %}
+                            {{ ui.select("reassign_to", "Give their posts, pages and files to", [["", "Choose a user"]] + heirs, attrs={"required": true}) }}
+                        {%- endif %}
+                    {% endcall %}
+                </div>
+            {% endcall %}
+        {%- endif %}
+    </div>
+{% endblock %}

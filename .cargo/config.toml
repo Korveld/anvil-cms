@@ -1,1 +1,6 @@
 include = [{ path = "config.local.toml", optional = true }]
+
+# After a code change each parallel test rebuilds its own copy of the test database. With a thread per core (14 here)
+# those rebuilds time out waiting for connections and the first run fails; eight at a time rebuild cleanly...
+[env]
+RUST_TEST_THREADS = "8"
