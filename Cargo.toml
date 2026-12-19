@@ -1,5 +1,5 @@
 [package]
-name = "anvil-cms"
+name = "anvilpress"
 version = "0.0.2"
 edition = "2024"
 rust-version = "1.99"

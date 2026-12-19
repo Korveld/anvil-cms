@@ -127,7 +127,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "anvil-cms"
+name = "anvilpress"
 version = "0.0.2"
 dependencies = [
  "laravel-rust",
