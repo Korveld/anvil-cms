@@ -1,0 +1,29 @@
+{% extends "admin.layouts.app" %}
+
+{% block title %}Your profile{% endblock %}
+
+{% block content %}
+    <div class="max-w-xl space-y-6">
+        {% call ui.card("Profile") %}
+            <form method="POST" action="{{ route("profile::update") }}" class="space-y-4">
+                {{ csrf_field() }}
+                <input type="hidden" name="_method" value="PUT">
+                {{ ui.input("name", "Name", value=profile.name, attrs={"required": true, "maxlength": 255, "autocomplete": "name"}) }}
+                {{ ui.input("email", "Email", type="email", value=profile.email, hint="You sign in with this address.", attrs={"required": true, "maxlength": 255, "autocomplete": "email"}) }}
+                <p class="text-sm text-fg-secondary">Role: <span class="text-fg">{{ profile.role|capitalize }}</span></p>
+                {{ ui.button("Save profile", attrs={"type": "submit"}) }}
+            </form>
+        {% endcall %}
+
+        {% call ui.card("Password") %}
+            <form method="POST" action="{{ route("profile_passwords::update") }}" class="space-y-4">
+                {{ csrf_field() }}
+                <input type="hidden" name="_method" value="PUT">
+                {{ ui.input("current_password", "Current password", type="password", attrs={"required": true, "autocomplete": "current-password"}) }}
+                {{ ui.input("password", "New password", type="password", hint="At least 8 characters. You stay signed in here and are signed out everywhere else.", attrs={"required": true, "autocomplete": "new-password"}) }}
+                {{ ui.input("password_confirmation", "Repeat the new password", type="password", attrs={"required": true, "autocomplete": "new-password"}) }}
+                {{ ui.button("Change password", attrs={"type": "submit"}) }}
+            </form>
+        {% endcall %}
+    </div>
+{% endblock %}

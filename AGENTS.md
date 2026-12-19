@@ -26,11 +26,17 @@ AnvilPress is a WordPress-style CMS built on Laravel for Rust. Pages are server-
 - Typecheck frontend: `npm run types:check`
 - Lint/format frontend: `npm run check` / `npm run check:fix`
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+- Regenerate admin icons: `npm run icons`
 
 ## Templates: MiniJinja first, Inertia only for the editor
 
 - Render admin and public pages with `view(...)` and MiniJinja templates under `resources/views/`. Do not add Inertia pages or `inertia::render` calls except for the content editor. This overrides the Inertia-first examples in the framework docs and skills.
 - Build reusable UI as MiniJinja macros (`attributes(attrs).merge(...)`), and share layouts through `{% extends %}`.
+- Admin pages extend `admin.layouts.app` and use the components in `resources/views/admin/components/ui.html` (buttons, fields, table, badges, pagination, alerts, confirm dialog, stat cards). Show every new component on the styleguide page (`/admin/styleguide`).
+- Style with the palette tokens from `resources/css/admin.css` (`bg-surface`, `text-fg-secondary`, `border-line`, `bg-accent`, `text-success`, …), never raw colours, so both themes keep working.
+- The content editor (`resources/js/pages/Editor.tsx`, shared by posts and pages through its `kind` prop) is the only Inertia page. Its root view loads the same `admin.css`, so React components use the same palette tokens; shared React pieces live in `resources/js/components/`. Actions that end on a MiniJinja page (moving to the trash, deleting for good, going back to the list) use plain forms and links, since an Inertia visit can't show a server-rendered page.
+- Render Markdown only through `support::markdown::render` (pulldown-cmark, then ammonia), the same for the public site and the editor preview; use `to_plain_text` for descriptions.
+- Icons come from Lucide: add the name to `scripts/icons.mjs`, run `npm run icons`, then use `{{ icon("name") }}` from `admin.components.icons`.
 - Use Alpine.js and htmx for interactivity. Serve partial updates by rendering a named block of the same view with `.fragment(...)` / `.fragment_if(...)` instead of creating separate fragment templates.
 - Pass data to Alpine and inline scripts with the `|js` filter; never put `tojson` inside a double-quoted attribute.
 - Output is escaped by default. Mark HTML as trusted only after sanitizing it, and pass it with `with_html(Html::raw(...))` rather than `|safe` on raw user content.

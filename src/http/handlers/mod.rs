@@ -1,2 +1,3 @@
-pub mod posts;
-pub mod welcome;
+pub mod admin;
+pub mod blog;
+pub mod home;

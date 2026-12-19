@@ -1,0 +1,89 @@
+{% extends "admin.layouts.app" %}
+
+{% macro format_choices(name, label, choices, current, is_custom, placeholder) -%}
+    {# Radio presets with how each looks now and a custom format; htmx refreshes the preview below the group as the choice changes. #}
+    {%- set chosen = old(name, "custom" if is_custom else current) %}
+    <fieldset class="space-y-2.5"
+              hx-get="{{ route("settings::edit") }}"
+              hx-trigger="change, input changed delay:300ms from:find input[type=text]"
+              hx-target="#{{ name|replace("_format", "") }}-preview"
+              hx-include="this">
+        <legend class="mb-1.5 text-sm font-medium text-fg">{{ label }}</legend>
+        {%- for choice in choices %}
+            <label class="flex items-center gap-3 text-sm">
+                <input type="radio" name="{{ name }}" value="{{ choice.format }}" {% if chosen == choice.format %}checked{% endif %} class="size-4 accent-accent">
+                <span class="min-w-40 text-fg">{{ choice.example }}</span>
+                <code class="rounded bg-elevated px-1.5 py-0.5 text-xs text-fg-secondary">{{ choice.format }}</code>
+            </label>
+        {%- endfor %}
+        <div class="flex items-center gap-3 text-sm" x-data>
+            <label class="flex min-w-40 items-center gap-3">
+                <input type="radio" name="{{ name }}" value="custom" x-ref="custom" {% if chosen == "custom" %}checked{% endif %} class="size-4 accent-accent">
+                <span class="text-fg">Custom:</span>
+            </label>
+            <input type="text" name="{{ name }}_custom" value="{{ old(name ~ "_custom", current if is_custom else "") }}"
+                   placeholder="{{ placeholder }}" maxlength="50" aria-label="Custom {{ label|lower }}"
+                   x-on:focus="$refs.custom.checked = true"
+                   class="{{ ui.control_classes(error(name ~ "_custom")) }} max-w-40 font-mono">
+        </div>
+        {{ ui.field_message(name ~ "_custom", error(name ~ "_custom"), none) }}
+    </fieldset>
+{%- endmacro %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+    <form method="POST" action="{{ route("settings::update") }}" class="max-w-2xl space-y-6">
+        {{ csrf_field() }}
+        <input type="hidden" name="_method" value="PUT">
+
+        {% call ui.card("Site") %}
+            <div class="space-y-4">
+                {{ ui.input("name", "Site name", value=settings.name, hint="Shown in the site's header, page titles and link previews.", attrs={"required": true, "maxlength": 100}) }}
+                {{ ui.textarea("description", "Description", value=settings.description, rows=3, hint="A sentence about the site, used on the home page and in search results.", attrs={"maxlength": 300}) }}
+                {{ ui.select("language", "Site language", languages, selected=settings.language, hint="The language the site's content is written in, for browsers and search engines.") }}
+            </div>
+        {% endcall %}
+
+        {#- The previews below are blocks for htmx, and a block can't live inside a call block, so this card skips ui.card. #}
+        <section class="rounded-xl border border-line bg-surface">
+            <h2 class="border-b border-line px-5 py-4 text-base font-semibold text-fg">Date and time</h2>
+            <div class="space-y-6 p-5">
+                <div class="space-y-3">
+                    {{ ui.select("timezone", "Time zone", timezones, selected=settings.timezone, hint="Choose a city in the same time zone as you. Dates on the site and publication times in the editor use it.") }}
+                    <dl class="space-y-1.5 text-sm text-fg-secondary">
+                        <div>Universal time is <code class="rounded bg-elevated px-1.5 py-0.5 text-fg">{{ clock.universal }}</code>.</div>
+                        <div>Local time is <code class="rounded bg-elevated px-1.5 py-0.5 text-fg">{{ clock.local }}</code>.</div>
+                        {%- if clock.next_change %}
+                            <div class="pt-1.5">This time zone is currently in {{ "daylight saving" if clock.is_dst else "standard" }} time.</div>
+                            <div>Daylight saving time {{ "begins" if clock.next_change[1] else "ends" }} on: <code class="rounded bg-elevated px-1.5 py-0.5 text-fg">{{ clock.next_change[0] }}</code>.</div>
+                        {%- else %}
+                            <div class="pt-1.5">This time zone doesn't observe daylight saving time.</div>
+                        {%- endif %}
+                    </dl>
+                    <p class="text-xs text-fg-muted">The clocks above are for the saved time zone; save to see another one's.</p>
+                </div>
+
+                <div class="space-y-2">
+                    {{ format_choices("date_format", "Date format", date_formats, settings.date_format, date_is_custom, "%d/%m/%Y") }}
+                    <p class="text-sm text-fg-secondary">Preview: <span id="date-preview" class="font-medium text-fg" aria-live="polite">{% block date_preview %}{{ date_preview }}{% endblock %}</span></p>
+                </div>
+
+                <div class="space-y-2">
+                    {{ format_choices("time_format", "Time format", time_formats, settings.time_format, time_is_custom, "%H:%M") }}
+                    <p class="text-sm text-fg-secondary">Preview: <span id="time-preview" class="font-medium text-fg" aria-live="polite">{% block time_preview %}{{ time_preview }}{% endblock %}</span></p>
+                </div>
+
+                <p class="text-sm text-fg-secondary">
+                    Formats use <code class="rounded bg-elevated px-1.5 py-0.5 text-fg">%</code> directives:
+                    <code>%d</code> day, <code>%m</code> month, <code>%B</code> month name, <code>%Y</code> year, <code>%H</code>/<code>%-I</code> hour, <code>%M</code> minutes, <code>%P</code> am/pm.
+                    <a href="https://docs.rs/jiff/latest/jiff/fmt/strtime/index.html#conversion-specifications" target="_blank" rel="noreferrer" class="font-medium text-accent-fg hover:underline">All directives</a>.
+                </p>
+
+                {{ ui.select("week_starts_on", "Week starts on", weekdays, selected=settings.week_starts_on|string, hint="For calendars in themes.") }}
+            </div>
+        </section>
+
+        {{ ui.button("Save settings", attrs={"type": "submit"}) }}
+    </form>
+{% endblock %}

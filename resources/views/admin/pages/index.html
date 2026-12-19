@@ -1,0 +1,71 @@
+{% extends "admin.layouts.app" %}
+
+{% block title %}{{ "Trash" if filters.trashed else "Pages" }}{% endblock %}
+
+{% block breadcrumbs %}
+    {%- if filters.trashed %}
+        <a href="{{ route("pages::index") }}" class="hover:text-fg">Pages</a>
+        <span class="mx-1.5 text-fg-muted">/</span>
+        <span class="text-fg" aria-current="page">Trash</span>
+    {%- else %}
+        <span class="text-fg" aria-current="page">Pages</span>
+    {%- endif %}
+{% endblock %}
+
+{% block actions %}{{ ui.button("New page", href=route("pages::create")) }}{% endblock %}
+
+{% block content %}
+    <form method="GET" action="{{ route("pages::index") }}" role="search"
+          hx-get="{{ route("pages::index") }}"
+          hx-target="#results"
+          hx-push-url="true"
+          hx-trigger="change, input changed delay:300ms from:find input[type=search]"
+          class="grid gap-4 sm:grid-cols-3 lg:max-w-4xl">
+        {{ ui.input("search", "Search titles", type="search", value=filters.search) }}
+        {{ ui.select("status", "Status", [["", "All statuses"], ["draft", "Drafts"], ["scheduled", "Scheduled"], ["published", "Published"]], selected=filters.status) }}
+        {%- if filters.trashed %}<input type="hidden" name="trashed" value="true">{% endif %}
+        <noscript>{{ ui.button("Filter", "secondary", attrs={"type": "submit"}) }}</noscript>
+    </form>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+        {%- if filters.trashed %}
+            <p class="text-fg-secondary">Pages in the trash are deleted for good after {{ trash_days }} days. Open one to restore it.</p>
+            <a href="{{ route("pages::index") }}" class="font-medium text-accent-fg hover:underline">Back to pages</a>
+        {%- else %}
+            <p class="text-fg-secondary">Subpages sit under their parent; a page's address is the path of slugs.</p>
+            <a href="{{ route("pages::index") }}?trashed=true" class="inline-flex items-center gap-1.5 text-fg-secondary hover:text-fg">{{ icon("trash-2") }}Trash ({{ trash_count }})</a>
+        {%- endif %}
+    </div>
+
+    <div id="results" class="space-y-4">
+        {%- block results %}
+            {%- if rows %}
+                {% call ui.table(["Title", "Author", "Status", "Deleted" if filters.trashed else "Updated"]) %}
+                    {%- for row in rows %}
+                        <tr class="hover:bg-elevated/50">
+                            <td class="px-4 py-3.5">
+                                <a href="{{ route("pages::edit", row.page) }}" class="font-medium text-fg hover:text-accent-fg">
+                                    {%- if row.depth %}<span class="text-fg-muted" aria-hidden="true">{% for _ in range(row.depth) %}— {% endfor %}</span>{% endif -%}
+                                    {{ row.page.title }}
+                                </a>
+                                <span class="block text-xs text-fg-muted">{{ row.path }}</span>
+                            </td>
+                            <td class="px-4 py-3.5 text-fg-secondary">{{ row.page.author.name }}</td>
+                            <td class="px-4 py-3.5">{{ ui.status_badge(row.page.status) }}</td>
+                            {%- set moment = row.page.deleted_at if filters.trashed else row.page.updated_at %}
+                            <td class="px-4 py-3.5 text-fg-secondary"><time datetime="{{ moment }}">{{ moment|for_humans }}</time></td>
+                        </tr>
+                    {%- endfor %}
+                {% endcall %}
+            {%- else %}
+                <div class="rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
+                    <p class="text-sm text-fg-secondary">
+                        {%- if filters.search or filters.status %}No pages match these filters.
+                        {%- elif filters.trashed %}The trash is empty.
+                        {%- else %}No pages yet.{% endif -%}
+                    </p>
+                </div>
+            {%- endif %}
+        {%- endblock %}
+    </div>
+{% endblock %}

@@ -84,7 +84,7 @@ async fn authors_may_pick_categories_but_not_change_them(_app: Application) -> l
     let category = Category::factory().create().await?;
 
     for (user, allowed) in [(&admin, true), (&editor, true), (&author, false)] {
-        assert!(user.can(CategoryPolicy::view_any, ()).await?);
+        assert_eq!(user.can(CategoryPolicy::view_any, ()).await?, allowed);
         assert_eq!(user.can(CategoryPolicy::create, ()).await?, allowed);
         assert_eq!(user.can(CategoryPolicy::update, &category).await?, allowed);
         assert_eq!(user.can(CategoryPolicy::delete, &category).await?, allowed);
@@ -99,7 +99,7 @@ async fn authors_may_add_tags_but_not_change_existing_ones(_app: Application) ->
     let tag = Tag::factory().create().await?;
 
     for (user, allowed) in [(&admin, true), (&editor, true), (&author, false)] {
-        assert!(user.can(TagPolicy::view_any, ()).await?);
+        assert_eq!(user.can(TagPolicy::view_any, ()).await?, allowed);
         assert!(user.can(TagPolicy::create, ()).await?);
         assert_eq!(user.can(TagPolicy::update, &tag).await?, allowed);
         assert_eq!(user.can(TagPolicy::delete, &tag).await?, allowed);

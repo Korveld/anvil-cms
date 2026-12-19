@@ -1,0 +1,17 @@
+{% extends "admin.layouts.guest" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+    <h1 class="text-lg font-semibold text-fg">Sign in to the admin panel</h1>
+
+    <form method="POST" action="{{ route("sessions::store") }}" class="mt-6 space-y-5">
+        {{ csrf_field() }}
+
+        {{ ui.input("email", "Email", type="email", attrs={"autocomplete": "username", "required": true, "autofocus": true}) }}
+        {{ ui.input("password", "Password", type="password", attrs={"autocomplete": "current-password", "required": true}) }}
+        {{ ui.checkbox("remember", "Remember me", hint="Stay signed in on this device.") }}
+
+        {{ ui.button("Sign in", attrs={"type": "submit", "class": "w-full"}) }}
+    </form>
+{% endblock %}

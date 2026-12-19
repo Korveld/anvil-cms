@@ -1,0 +1,3 @@
+{% include "admin.partials.meta" %}
+{# The stylesheet is its own entry so the dev server serves it as a render-blocking link, not from JavaScript... #}
+{{ vite("resources/css/admin.css", "resources/js/admin.ts") }}

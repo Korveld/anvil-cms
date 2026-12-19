@@ -1,0 +1,79 @@
+{% extends "admin.layouts.app" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block actions %}{% call ui.button(href=route("posts::create")) %}{{ icon("plus") }}New post{% endcall %}{% endblock %}
+
+{% block content %}
+    {%- if mine_only %}<p class="text-sm text-fg-secondary">Counts and changes below are your own posts.</p>{% endif %}
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {% call ui.stat("Published posts", stats.published) %}
+            {{ ui.badge("+" ~ stats.published_this_week ~ " this week", "success" if stats.published_this_week else "neutral") }}
+        {% endcall %}
+        {% call ui.stat("Drafts", stats.drafts) %}
+            <a href="{{ route("posts::index") }}?status=draft" class="text-xs font-medium text-accent-fg hover:underline">Open drafts</a>
+        {% endcall %}
+        {% call ui.stat("Scheduled", stats.scheduled) %}
+            {%- if stats.next_scheduled %}
+                <p class="truncate text-xs text-fg-secondary" title="{{ stats.next_scheduled[0] }}">Next: {{ stats.next_scheduled[1] }}</p>
+            {%- else %}
+                <p class="text-xs text-fg-muted">Nothing waiting to go live.</p>
+            {%- endif %}
+        {% endcall %}
+        {% call ui.stat("Media", media.bytes|file_size) %}
+            <p class="text-xs text-fg-secondary">{{ media.files }} {{ "file" if media.files == 1 else "files" }} in the <a href="{{ route("media::index") }}" class="font-medium text-accent-fg hover:underline">library</a></p>
+        {% endcall %}
+    </div>
+
+    <div class="grid items-start gap-6 xl:grid-cols-[1fr_20rem]">
+        <section class="min-w-0 space-y-3">
+            <h2 class="text-base font-semibold text-fg">Recent changes</h2>
+            {%- if changes %}
+                {% call ui.table(["Title", "Type", "Author", "Status", "Last updated"]) %}
+                    {%- for change in changes %}
+                        <tr class="hover:bg-elevated/50">
+                            <td class="px-4 py-3.5"><a href="{{ change.url }}" class="font-medium text-fg hover:text-accent-fg">{{ change.title }}</a></td>
+                            <td class="px-4 py-3.5 text-fg-secondary">{{ change.kind }}</td>
+                            <td class="px-4 py-3.5 text-fg-secondary">{{ change.author }}</td>
+                            <td class="px-4 py-3.5">{{ ui.status_badge(change.status) }}</td>
+                            <td class="px-4 py-3.5 text-fg-secondary"><time datetime="{{ change.updated_at }}">{{ change.updated_at|for_humans }}</time></td>
+                        </tr>
+                    {%- endfor %}
+                {% endcall %}
+            {%- else %}
+                <div class="rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
+                    <p class="text-sm text-fg-secondary">Nothing written yet. <a href="{{ route("posts::create") }}" class="font-medium text-accent-fg hover:underline">Start a post</a>.</p>
+                </div>
+            {%- endif %}
+        </section>
+
+        <div class="space-y-6">
+            {% call ui.card("Site") %}
+                <dl class="space-y-3 text-sm">
+                    <div class="flex justify-between gap-4"><dt class="text-fg-secondary">Name</dt><dd class="truncate text-fg">{{ site.name }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-fg-secondary">Time zone</dt><dd class="text-fg">{{ site.timezone|replace("_", " ") }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-fg-secondary">Local time</dt><dd class="text-fg">{{ local_time }}</dd></div>
+                </dl>
+                <a href="{{ url("/") }}" target="_blank" rel="noreferrer" class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent-fg hover:underline">{{ icon("external-link") }}View site</a>
+            {% endcall %}
+
+            {%- if security %}
+                {% call ui.card("Security") %}
+                    <dl class="space-y-3 text-sm">
+                        <div class="flex justify-between gap-4"><dt class="text-fg-secondary">AnvilPress</dt><dd class="text-fg">v{{ security.version }}</dd></div>
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-fg-secondary">Admins</dt>
+                            <dd><a href="{{ route("users::index") }}?role=admin" class="text-fg hover:text-accent-fg">{{ security.admins }}</a></dd>
+                        </div>
+                    </dl>
+                    {%- if security.admins == 1 %}
+                        <p class="mt-4 rounded-md border border-warning/30 bg-warning/10 px-3 py-2.5 text-xs text-fg">
+                            You're the only admin. If you lose access, nobody can manage users or settings; consider a second admin account.
+                        </p>
+                    {%- endif %}
+                {% endcall %}
+            {%- endif %}
+        </div>
+    </div>
+{% endblock %}

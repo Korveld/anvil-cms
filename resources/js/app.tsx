@@ -1,10 +1,13 @@
-import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
+
+import { releaseReloadStreamsOnPageHide } from './dev-reload';
+
+if (import.meta.env.DEV && typeof window !== 'undefined') releaseReloadStreamsOnPageHide();
 
 void createInertiaApp({
     serverHead: true,
     progress: {
-        color: '#F53003',
+        color: '#E43717',
     },
 });
 

@@ -5,7 +5,8 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Category, Tag, User};
+use crate::models::{Category, Media, Tag, User};
+use crate::support::markdown;
 
 #[model]
 pub struct Post {
@@ -16,13 +17,21 @@ pub struct Post {
     #[default]
     pub content: String,
     #[default]
+    pub excerpt: String,
+    #[default]
     pub status: Status,
     pub published_at: Option<Timestamp>,
+    /// The cover image shown above the post and in link previews; deleting the file clears it...
+    pub featured_media_id: Option<u64>,
+    /// Set while the post is in the trash...
+    pub deleted_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
     #[belongs_to]
     pub author: BelongsTo<User>,
+    #[belongs_to(foreign_key = "featured_media_id")]
+    pub featured_media: BelongsTo<Option<Media>>,
     #[belongs_to_many]
     pub categories: BelongsToMany<Category>,
     #[belongs_to_many]
@@ -40,7 +49,34 @@ pub enum Status {
 
 impl Post {
     pub fn published() -> Condition {
-        Post::status.eq(Status::Published) & Post::published_at.le(laravel::now())
+        Post::status.eq(Status::Published) & Post::published_at.le(laravel::now()) & Post::not_trashed()
+    }
+
+    pub fn not_trashed() -> Condition {
+        Post::deleted_at.is_null()
+    }
+
+    pub fn trashed() -> Condition {
+        Post::deleted_at.is_not_null()
+    }
+
+    pub fn is_trashed(&self) -> bool {
+        self.deleted_at.is_some()
+    }
+
+    /// The excerpt, or the start of the content when there is none, as plain text for meta descriptions and lists...
+    pub fn summary(&self) -> String {
+        let source = if self.excerpt.trim().is_empty() {
+            &self.content
+        } else {
+            &self.excerpt
+        };
+        let text = markdown::to_plain_text(source);
+
+        match text.char_indices().nth(160) {
+            Some((end, _)) => format!("{}…", text[..end].trim_end()),
+            None => text,
+        }
     }
 }
 

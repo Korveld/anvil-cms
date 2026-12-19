@@ -1,0 +1,134 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@source '../views/admin';
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+/*
+ * Palette from the "Brand and design" section of the plan. Every value is a light-dark() pair,
+ * so the theme follows `color-scheme`: the system setting by default, or `data-theme` when set.
+ */
+:root {
+    color-scheme: light dark;
+
+    --ap-bg-canvas: light-dark(#fafafa, #09090b);
+    --ap-bg-surface: light-dark(#ffffff, #18181b);
+    --ap-bg-elevated: light-dark(#f4f4f5, #303036);
+    --ap-border-subtle: light-dark(#e4e4e7, #27272a);
+    --ap-border-strong: light-dark(#d4d4d8, #3f3f46);
+    --ap-text-primary: light-dark(#18181b, #fafafa);
+    --ap-text-secondary: light-dark(#52525b, #a1a1aa);
+    --ap-text-muted: light-dark(#71717a, #80808a);
+    --ap-accent-brand: #e43717;
+    --ap-accent-primary: #d9330f;
+    --ap-accent-hover: #c82d11;
+    --ap-accent-subtle: light-dark(#fef2f0, rgb(228 55 23 / 0.15));
+    --ap-accent-text: light-dark(#c82d11, #f26b50);
+    --ap-status-success: light-dark(#15803d, #22c55e);
+    --ap-status-warning: light-dark(#b45309, #f59e0b);
+    --ap-status-danger: light-dark(#dc2626, #ef4444);
+}
+
+:root[data-theme='light'] {
+    color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+}
+
+@theme inline {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --color-canvas: var(--ap-bg-canvas);
+    --color-surface: var(--ap-bg-surface);
+    --color-elevated: var(--ap-bg-elevated);
+    --color-line: var(--ap-border-subtle);
+    --color-line-strong: var(--ap-border-strong);
+    --color-fg: var(--ap-text-primary);
+    --color-fg-secondary: var(--ap-text-secondary);
+    --color-fg-muted: var(--ap-text-muted);
+    --color-brand: var(--ap-accent-brand);
+    --color-accent: var(--ap-accent-primary);
+    --color-accent-hover: var(--ap-accent-hover);
+    --color-accent-subtle: var(--ap-accent-subtle);
+    --color-accent-fg: var(--ap-accent-text);
+    --color-success: var(--ap-status-success);
+    --color-warning: var(--ap-status-warning);
+    --color-danger: var(--ap-status-danger);
+}
+
+@layer base {
+    body {
+        @apply bg-canvas font-sans text-fg antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-accent;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    dialog::backdrop {
+        background: rgb(9 9 11 / 0.6);
+    }
+}
+
+/* Rendered Markdown in the editor preview; the public theme gets its own styles in stage 4. */
+@layer components {
+    .ap-prose {
+        @apply space-y-4 text-base leading-relaxed text-fg;
+
+        & h1 {
+            @apply text-2xl font-bold tracking-tight;
+        }
+        & h2 {
+            @apply pt-2 text-xl font-semibold tracking-tight;
+        }
+        & h3 {
+            @apply text-lg font-semibold;
+        }
+        & a {
+            @apply font-medium text-accent-fg underline underline-offset-4;
+        }
+        & ul {
+            @apply list-disc space-y-1 pl-6;
+        }
+        & ol {
+            @apply list-decimal space-y-1 pl-6;
+        }
+        & blockquote {
+            @apply border-l-2 border-line-strong pl-4 text-fg-secondary;
+        }
+        & code {
+            @apply rounded bg-elevated px-1 py-0.5 font-mono text-sm;
+        }
+        & pre {
+            @apply overflow-x-auto rounded-lg border border-line bg-canvas p-4;
+        }
+        & pre code {
+            @apply bg-transparent p-0;
+        }
+        & img {
+            @apply max-w-full rounded-lg;
+        }
+        & hr {
+            @apply border-line;
+        }
+        & table {
+            @apply w-full border-collapse text-sm;
+        }
+        & th {
+            @apply border-b border-line-strong px-3 py-2 text-left font-semibold;
+        }
+        & td {
+            @apply border-b border-line px-3 py-2;
+        }
+    }
+}
