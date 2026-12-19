@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::actions;
 use crate::http::handlers::admin::posts::contains_pattern;
-use crate::models::{Media, MediaFolder, MediaFolderPolicy, MediaPolicy, MediaSize, User};
+use crate::models::{Media, MediaFolder, MediaFolderPolicy, MediaPolicy, MediaSize, Post, User};
 
 /// The largest file the library takes, in kilobytes; `routes::web` lets a form carry twenty of them...
 pub const MAX_UPLOAD_KILOBYTES: u64 = 10 * 1024;
@@ -31,9 +31,9 @@ pub struct StoreMedia {
         mimes("jpg", "png", "gif", "webp", "pdf"),
         max_kilobytes(10240)
     )]
-    files: Vec<UploadedFile>,
+    pub files: Vec<UploadedFile>,
     #[validate(exists(MediaFolder::id))]
-    folder_id: Option<u64>,
+    pub folder_id: Option<u64>,
 }
 
 #[laravel::input]
@@ -184,10 +184,14 @@ pub async fn show(Authenticated(user): Authenticated<User>, media: Media) -> lar
         Vec::new()
     };
     let linking_posts = actions::media::content_linking_to(&media.path).await?;
+    let featured_in = Post::query()
+        .filter(Post::featured_media_id.eq(media.id))
+        .count()
+        .await?;
 
     Ok(view(
         "admin.media.show",
-        data! { media, file_url, preview_url, author, breadcrumbs, can_delete, can_move, folders, linking_posts },
+        data! { media, file_url, preview_url, author, breadcrumbs, can_delete, can_move, folders, linking_posts, featured_in },
     ))
 }
 

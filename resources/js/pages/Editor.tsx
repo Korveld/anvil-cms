@@ -1,9 +1,11 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Check, Columns2, Copy, ExternalLink, Eye, PenLine, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Columns2, Copy, ExternalLink, Eye, ImagePlus, PenLine, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode, RefObject } from 'react';
 
 import { Logo } from '@/components/Logo';
+import { MediaPicker } from '@/components/MediaPicker';
+import type { FileEntry } from '@/components/MediaPicker';
 import { Badge, Button, FieldError, NativeForm, StatusBadge, controlClasses } from '@/components/ui';
 import type { Status } from '@/components/ui';
 
@@ -28,6 +30,7 @@ interface Entry {
     excerpt?: string;
     category_ids?: number[];
     tag_ids?: number[];
+    featured_media?: FileEntry | null;
     parent_id?: number | null;
 }
 
@@ -42,6 +45,7 @@ interface Urls {
     index: string;
     save: string;
     preview: string;
+    media_library: string;
     publication: string | null;
     restoration: string | null;
     trash: string | null;
@@ -94,17 +98,48 @@ function EntryEditor({
         category_ids: post?.category_ids ?? [],
         tag_ids: post?.tag_ids ?? [],
         new_tags: '',
+        featured_media_id: post?.featured_media?.id ?? null,
         parent_id: post?.parent_id ?? null,
     });
     const [mode, setMode] = useState<Mode>('write');
+    const [picker, setPicker] = useState<'insert' | 'featured' | null>(null);
+    const [featured, setFeatured] = useState<FileEntry | null>(post?.featured_media ?? null);
+    const content = useRef<HTMLTextAreaElement>(null);
     const trashed = post?.deleted_at != null;
     const noun = nouns[kind];
 
-    form.transform(({ title, slug, content, excerpt, category_ids, tag_ids, new_tags, parent_id }) =>
+    form.transform(({ title, slug, content, excerpt, category_ids, tag_ids, new_tags, featured_media_id, parent_id }) =>
         kind === 'post'
-            ? { title, slug, content, excerpt, category_ids, tag_ids, new_tags }
+            ? { title, slug, content, excerpt, category_ids, tag_ids, new_tags, featured_media_id }
             : { title, slug, content, parent_id },
     );
+
+    /** Puts the chosen file into the text where the cursor was, as an image or, for a PDF, a link... */
+    function insertMedia(file: FileEntry, alt: string) {
+        const markdown = file.is_image
+            ? `![${alt.replace(/[[\]]/g, '')}](${file.src})`
+            : `[${file.filename}](${file.src})`;
+        const textarea = content.current;
+        const text = form.data.content;
+        const start = textarea?.selectionStart ?? text.length;
+        const end = textarea?.selectionEnd ?? text.length;
+        const before = text.slice(0, start);
+        const block = `${before && !before.endsWith('\n') ? '\n\n' : ''}${markdown}\n`;
+
+        form.setData('content', before + block + text.slice(end));
+        setPicker(null);
+
+        requestAnimationFrame(() => {
+            textarea?.focus();
+            textarea?.setSelectionRange(start + block.length, start + block.length);
+        });
+    }
+
+    function chooseFeatured(file: FileEntry | null) {
+        setFeatured(file);
+        form.setData('featured_media_id', file?.id ?? null);
+        setPicker(null);
+    }
 
     function save(event?: FormEvent) {
         event?.preventDefault();
@@ -150,6 +185,8 @@ function EntryEditor({
                                 form={form}
                                 mode={mode}
                                 previewUrl={urls.preview}
+                                contentRef={content}
+                                onAddMedia={() => setPicker('insert')}
                             />
                         </fieldset>
                     </main>
@@ -165,11 +202,25 @@ function EntryEditor({
                                 parents={parents}
                                 urls={urls}
                                 trashed={trashed}
+                                featured={featured}
+                                onChooseFeatured={() => setPicker('featured')}
+                                onRemoveFeatured={() => chooseFeatured(null)}
                             />
                         </fieldset>
                     </aside>
                 </div>
             </form>
+
+            <MediaPicker
+                url={urls.media_library}
+                open={picker !== null}
+                title={picker === 'featured' ? 'Choose a featured image' : 'Add media'}
+                confirmLabel={picker === 'featured' ? 'Set featured image' : 'Insert'}
+                imagesOnly={picker === 'featured'}
+                askAlt={picker === 'insert'}
+                onChoose={(file, alt) => (picker === 'featured' ? chooseFeatured(file) : insertMedia(file, alt))}
+                onClose={() => setPicker(null)}
+            />
         </>
     );
 }
@@ -182,6 +233,7 @@ interface FormData {
     category_ids: number[];
     tag_ids: number[];
     new_tags: string;
+    featured_media_id: number | null;
     parent_id: number | null;
 }
 
@@ -343,6 +395,8 @@ function Document({
     form,
     mode,
     previewUrl,
+    contentRef,
+    onAddMedia,
 }: {
     kind: Kind;
     post: Entry | null;
@@ -350,6 +404,8 @@ function Document({
     form: Form;
     mode: Mode;
     previewUrl: string;
+    contentRef: RefObject<HTMLTextAreaElement | null>;
+    onAddMedia: () => void;
 }) {
     const preview = usePreview(form.data.content, previewUrl, mode !== 'write');
     const minutes = Math.max(1, Math.round(form.data.content.split(/\s+/).filter(Boolean).length / 200));
@@ -373,9 +429,17 @@ function Document({
             />
             <FieldError message={form.errors.title} />
 
-            <p className="mt-2 text-sm text-fg-muted">
-                {post?.author ?? author} · {minutes} min read{updatedAgo ? ` · Updated ${updatedAgo}` : ''}
-            </p>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-fg-muted">
+                    {post?.author ?? author} · {minutes} min read{updatedAgo ? ` · Updated ${updatedAgo}` : ''}
+                </p>
+                {mode !== 'preview' && (
+                    <Button variant="secondary" onClick={onAddMedia}>
+                        <ImagePlus className="size-4" aria-hidden />
+                        Add media
+                    </Button>
+                )}
+            </div>
 
             <div className={`mt-8 ${mode === 'split' ? 'grid gap-8 lg:grid-cols-2' : ''}`}>
                 {mode !== 'preview' && (
@@ -385,6 +449,7 @@ function Document({
                         </label>
                         <textarea
                             id="post-content"
+                            ref={contentRef}
                             value={form.data.content}
                             onChange={(event) => form.setData('content', event.target.value)}
                             placeholder="Write in Markdown…"
@@ -426,6 +491,9 @@ function DocumentPanel({
     parents,
     urls,
     trashed,
+    featured,
+    onChooseFeatured,
+    onRemoveFeatured,
 }: {
     kind: Kind;
     post: Entry | null;
@@ -435,6 +503,9 @@ function DocumentPanel({
     parents: ParentOption[];
     urls: Urls;
     trashed: boolean;
+    featured: FileEntry | null;
+    onChooseFeatured: () => void;
+    onRemoveFeatured: () => void;
 }) {
     const parent = parents.find((option) => option.id === form.data.parent_id);
     const prefix = kind === 'post' ? '/blog/' : `${parent?.path ?? ''}/`;
@@ -497,6 +568,42 @@ function DocumentPanel({
                     )}
                 </div>
             </Section>
+
+            {kind === 'post' && (
+                <Section title="Featured image">
+                    {featured ? (
+                        <div className="space-y-3">
+                            <img
+                                src={featured.src}
+                                alt=""
+                                className="aspect-video w-full rounded-md border border-line object-cover"
+                            />
+                            <p className="truncate text-xs text-fg-muted" title={featured.src}>
+                                {featured.filename}
+                            </p>
+                            <div className="flex gap-2">
+                                <Button variant="secondary" onClick={onChooseFeatured}>
+                                    Replace
+                                </Button>
+                                <Button variant="ghost" onClick={onRemoveFeatured}>
+                                    Remove
+                                </Button>
+                            </div>
+                        </div>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={onChooseFeatured}
+                            className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line-strong text-sm text-fg-secondary hover:border-accent hover:text-fg"
+                        >
+                            <ImagePlus className="size-5" aria-hidden />
+                            Choose an image
+                        </button>
+                    )}
+                    <p className="mt-2 text-xs text-fg-muted">Shown above the post and in link previews.</p>
+                    <FieldError message={form.errors.featured_media_id} />
+                </Section>
+            )}
 
             {kind === 'post' ? (
                 <PostMetadata form={form} categories={categories} tags={tags} prefix={prefix} />

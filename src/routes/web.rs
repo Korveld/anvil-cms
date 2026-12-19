@@ -43,6 +43,10 @@ pub fn routes(route: &mut Router) {
             route.get("/media/{media}", admin::media::show);
             route.put("/media/{media}", admin::media::update);
             route.delete("/media/{media}", admin::media::destroy);
+            route.get("/media-library", admin::media_library::index);
+            route
+                .post("/media-library", admin::media_library::store)
+                .middleware(LimitUploads::megabytes(210));
             route.post("/media-folders", admin::media_folders::store);
             route.put("/media-folders/{media_folder}", admin::media_folders::update);
             route.delete("/media-folders/{media_folder}", admin::media_folders::destroy);

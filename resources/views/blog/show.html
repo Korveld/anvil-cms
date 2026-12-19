@@ -4,10 +4,24 @@
 
 {% block meta %}
         <meta name="description" content="{{ description }}">
+        <meta property="og:type" content="article">
+        <meta property="og:site_name" content="{{ app_name }}">
+        <meta property="og:title" content="{{ post.title }}">
+        <meta property="og:description" content="{{ description }}">
+        <meta property="og:url" content="{{ canonical_url }}">
+        {%- if featured %}
+        <meta property="og:image" content="{{ featured.url }}">
+        <meta property="og:image:alt" content="{{ post.title }}">
+        <meta name="twitter:card" content="summary_large_image">
+        {%- endif %}
 {% endblock %}
 
 {% block content %}
     <article>
+        {%- if featured %}
+            <img src="{{ featured.url }}" alt="" {% if featured.width %}width="{{ featured.width }}" height="{{ featured.height }}"{% endif %} class="featured-image">
+        {%- endif %}
+
         <h1>{{ post.title }}</h1>
 
         <p>

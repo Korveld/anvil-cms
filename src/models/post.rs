@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Category, Tag, User};
+use crate::models::{Category, Media, Tag, User};
 use crate::support::markdown;
 
 #[model]
@@ -21,6 +21,8 @@ pub struct Post {
     #[default]
     pub status: Status,
     pub published_at: Option<Timestamp>,
+    /// The cover image shown above the post and in link previews; deleting the file clears it...
+    pub featured_media_id: Option<u64>,
     /// Set while the post is in the trash...
     pub deleted_at: Option<Timestamp>,
     pub created_at: Timestamp,
@@ -28,6 +30,8 @@ pub struct Post {
 
     #[belongs_to]
     pub author: BelongsTo<User>,
+    #[belongs_to(foreign_key = "featured_media_id")]
+    pub featured_media: BelongsTo<Option<Media>>,
     #[belongs_to_many]
     pub categories: BelongsToMany<Category>,
     #[belongs_to_many]

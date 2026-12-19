@@ -89,7 +89,7 @@
                     <div role="alert" class="space-y-1 rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-fg">
                         <p>Renaming changes the address of every file in this folder and its subfolders: <code>/media/{{ directory }}/…</code> moves to the new name.</p>
                         {%- if linking_posts %}
-                            <p class="font-medium text-danger">{{ linking_posts }} {{ "post or page links" if linking_posts == 1 else "posts and pages link" }} to files here. Their images and links will break until you update them.</p>
+                            <p class="font-medium text-danger">{%- if linking_posts == 1 %}1 post or page links to files here. Its images and links will break until you update it.{% else %}{{ linking_posts }} posts and pages link to files here. Their images and links will break until you update them.{% endif %}</p>
                         {%- else %}
                             <p class="text-fg-secondary">No posts or pages link to files here right now.</p>
                         {%- endif %}

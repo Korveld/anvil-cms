@@ -87,6 +87,21 @@ impl Media {
         }
     }
 
+    /// What a post shows: the medium copy when the original is larger than it, otherwise the original. A fresh
+    /// upload's copy is still being made by the queue, so its address is given before the file exists...
+    pub async fn insert_url(&self) -> laravel::Result<String> {
+        let bound = i32::try_from(MediaSize::Medium.dimension()).unwrap_or(i32::MAX);
+        let larger = self.width.is_some_and(|width| width > bound) || self.height.is_some_and(|height| height > bound);
+
+        if self.is_resizable() && larger {
+            storage::disk("media-sizes")?
+                .url(&self.size_path(MediaSize::Medium))
+                .await
+        } else {
+            self.url().await
+        }
+    }
+
     pub fn size_path(&self, size: MediaSize) -> String {
         format!("{}/{}", size.name(), self.path)
     }

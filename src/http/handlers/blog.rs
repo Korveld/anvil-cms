@@ -1,8 +1,17 @@
 use laravel::prelude::*;
 use laravel::view::{Html, View};
+use serde::Serialize;
 
-use crate::models::Post;
+use crate::models::{Media, Post};
 use crate::support::markdown;
+
+/// The post's featured image: `url` is absolute, as link previews need...
+#[derive(Serialize)]
+struct Featured {
+    url: String,
+    width: Option<i32>,
+    height: Option<i32>,
+}
 
 pub async fn show(Params(slug): Params<String>) -> laravel::Result<View> {
     let post = Post::query()
@@ -11,8 +20,21 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<View> {
         .first_or_fail()
         .await?;
 
+    let featured = match post.featured_media_id {
+        Some(id) => match Media::find(id).await? {
+            Some(media) => Some(Featured {
+                url: media.insert_url().await?,
+                width: media.width,
+                height: media.height,
+            }),
+            None => None,
+        },
+        None => None,
+    };
+
     let body = Html::raw(markdown::render(&post.content));
     let description = post.summary();
+    let canonical_url = route!(show, &post.slug)?;
 
-    Ok(view("blog.show", data! { post, description }).with_html("body", body))
+    Ok(view("blog.show", data! { post, description, featured, canonical_url }).with_html("body", body))
 }

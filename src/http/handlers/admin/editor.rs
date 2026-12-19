@@ -6,6 +6,7 @@ pub struct EditorUrls {
     pub index: String,
     pub save: String,
     pub preview: String,
+    pub media_library: String,
     pub publication: Option<String>,
     pub restoration: Option<String>,
     pub trash: Option<String>,

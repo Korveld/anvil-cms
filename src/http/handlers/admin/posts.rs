@@ -10,9 +10,10 @@ use serde::Serialize;
 
 use crate::actions;
 use crate::http::handlers::admin::editor::EditorUrls;
+use crate::http::handlers::admin::media_library::{self, FileEntry};
 use crate::http::handlers::admin::{previews, published_posts, restored_posts, trashed_posts};
 use crate::http::handlers::blog;
-use crate::models::{Category, Post, PostPolicy, Status, Tag, User};
+use crate::models::{Category, Media, Post, PostPolicy, Status, Tag, User};
 
 #[laravel::query]
 #[derive(Serialize)]
@@ -43,6 +44,8 @@ pub struct StorePost {
     tag_ids: Vec<u64>,
     #[validate(max_length(500))]
     new_tags: Option<String>,
+    #[validate(exists(Media::id))]
+    featured_media_id: Option<u64>,
 }
 
 #[laravel::input]
@@ -63,6 +66,8 @@ pub struct UpdatePost {
     tag_ids: Vec<u64>,
     #[validate(max_length(500))]
     new_tags: Option<String>,
+    #[validate(exists(Media::id))]
+    featured_media_id: Option<u64>,
 }
 
 /// Lists posts, or the trash with `?trashed=true`; htmx filter requests get only the results block...
@@ -138,6 +143,7 @@ pub async fn store(
     Valid(form): Valid<StorePost>,
 ) -> laravel::Result<Redirect> {
     let slug = slug_for(form.slug.as_deref(), &form.title, None).await?;
+    let featured_media_id = featured_image(form.featured_media_id).await?;
 
     let post = db::transaction(async |_| {
         let post = create!(Post {
@@ -146,6 +152,7 @@ pub async fn store(
             slug: &slug,
             content: form.content.as_deref().unwrap_or_default(),
             excerpt: form.excerpt.as_deref().unwrap_or_default(),
+            featured_media_id: featured_media_id,
         })
         .await?;
 
@@ -176,6 +183,7 @@ pub async fn update(mut post: Post, Valid(form): Valid<UpdatePost>) -> laravel::
     }
 
     let slug = slug_for(form.slug.as_deref(), &form.title, Some(post.id)).await?;
+    let featured_media_id = featured_image(form.featured_media_id).await?;
 
     db::transaction(async |_| {
         update!(post {
@@ -183,6 +191,7 @@ pub async fn update(mut post: Post, Valid(form): Valid<UpdatePost>) -> laravel::
             slug: &slug,
             content: form.content.as_deref().unwrap_or_default(),
             excerpt: form.excerpt.as_deref().unwrap_or_default(),
+            featured_media_id: featured_media_id,
         })
         .await?;
 
@@ -223,6 +232,7 @@ struct EditorPost {
     author: String,
     category_ids: Vec<u64>,
     tag_ids: Vec<u64>,
+    featured_media: Option<FileEntry>,
 }
 
 #[derive(Serialize)]
@@ -258,6 +268,7 @@ async fn editor(user: &User, post: Option<Post>) -> laravel::Result<Page> {
             index: route!(index)?,
             save: route!(update, post)?,
             preview: route!(previews::store)?,
+            media_library: route!(media_library::index)?,
             publication: Some(route!(published_posts::store, post)?),
             restoration: Some(route!(restored_posts::store, post)?),
             trash: Some(route!(destroy, post)?),
@@ -268,6 +279,7 @@ async fn editor(user: &User, post: Option<Post>) -> laravel::Result<Page> {
             index: route!(index)?,
             save: route!(store)?,
             preview: route!(previews::store)?,
+            media_library: route!(media_library::index)?,
             publication: None,
             restoration: None,
             trash: None,
@@ -305,6 +317,13 @@ async fn editor_post(post: Post) -> laravel::Result<EditorPost> {
         .map(|category| category.id)
         .collect();
     let tag_ids = post.tags().get().await?.into_iter().map(|tag| tag.id).collect();
+    let featured_media = match post.featured_media_id {
+        Some(id) => match Media::find(id).await? {
+            Some(media) => Some(media_library::file_entry(media).await?),
+            None => None,
+        },
+        None => None,
+    };
 
     Ok(EditorPost {
         id: post.id,
@@ -319,7 +338,21 @@ async fn editor_post(post: Post) -> laravel::Result<EditorPost> {
         author,
         category_ids,
         tag_ids,
+        featured_media,
     })
+}
+
+/// The chosen featured image, which has to be an image rather than, say, a PDF...
+async fn featured_image(media_id: Option<u64>) -> laravel::Result<Option<u64>> {
+    let Some(id) = media_id else {
+        return Ok(None);
+    };
+
+    if !Media::find_or_fail(id).await?.is_image() {
+        invalid!(featured_media_id => "Choose an image for the featured image.");
+    }
+
+    Ok(Some(id))
 }
 
 /// A slug the author typed must be free; without one, the title's slug gets a numeric suffix when taken...

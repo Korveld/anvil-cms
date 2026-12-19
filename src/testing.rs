@@ -15,6 +15,9 @@ pub fn configure() -> ApplicationBuilder {
             ("BCRYPT_ROUNDS", "4"),
             ("BROADCAST_CONNECTION", "discard"),
             ("CACHE_STORE", "memory"),
+            // After a code change every parallel test rebuilds its database copy at once; with the default pool of
+            // ten, the first run kept timing out waiting for connections. A test holds a single transaction...
+            ("DB_MAX_CONNECTIONS", "4"),
             ("FEATURE_STORE", "memory"),
             ("INERTIA_SSR", "false"),
             ("MAIL_MAILER", "log"),

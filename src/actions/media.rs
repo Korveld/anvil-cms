@@ -243,11 +243,14 @@ pub async fn store_upload(user: &User, folder: Option<&MediaFolder>, file: &Uplo
         }
     };
 
-    if media.is_resizable() {
-        GenerateMediaSizes { media: media.clone() }.dispatch().await?;
+    if !media.is_resizable() {
+        return Ok(media);
     }
 
-    Ok(media)
+    GenerateMediaSizes { media: media.clone() }.dispatch().await?;
+
+    // A synchronous queue has made the copies by now; read the record again so the answer says so...
+    Media::find_or_fail(media.id).await
 }
 
 /// Moves the file and its resized copies into another folder, keeping its name or adding `-1`, `-2`, … when the folder has one like it...

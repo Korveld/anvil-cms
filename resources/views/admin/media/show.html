@@ -52,7 +52,7 @@
                         <div role="alert" class="space-y-1 rounded-md border border-warning/30 bg-warning/10 px-3 py-2.5 text-sm text-fg">
                             <p>Moving changes the file's address. A file with the same name in that folder gets <code>-1</code>, <code>-2</code>, ….</p>
                             {%- if linking_posts %}
-                                <p class="font-medium text-danger">{{ linking_posts }} {{ "post or page shows" if linking_posts == 1 else "posts and pages show" }} this file. Their images and links will break until you update them.</p>
+                                <p class="font-medium text-danger">{%- if linking_posts == 1 %}1 post or page shows this file. Its image or link will break until you update it.{% else %}{{ linking_posts }} posts and pages show this file. Their images and links will break until you update them.{% endif %}</p>
                             {%- else %}
                                 <p class="text-fg-secondary">No posts or pages show this file right now.</p>
                             {%- endif %}
@@ -69,6 +69,9 @@
                             {%- if linking_posts %}{{ linking_posts }} {{ "post or page shows" if linking_posts == 1 else "posts and pages show" }} this file and will show a broken image or link.
                             {%- else %}No posts or pages show this file right now.{% endif -%}
                         </p>
+                        {%- if featured_in %}
+                            <p class="text-sm text-fg-secondary">It's the featured image of {{ featured_in }} {{ "post" if featured_in == 1 else "posts" }}, which will have none.</p>
+                        {%- endif %}
                         {{ ui.confirm("Delete “" ~ media.filename ~ "”?", "The file and its resized copies are removed. This can't be undone.", action=route("media::destroy", media)) }}
                     </div>
                 {% endcall %}

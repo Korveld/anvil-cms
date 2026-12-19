@@ -10,7 +10,7 @@ use serde::Serialize;
 use crate::actions;
 use crate::actions::pages::Tree;
 use crate::http::handlers::admin::editor::EditorUrls;
-use crate::http::handlers::admin::{previews, published_pages, restored_pages, trashed_pages};
+use crate::http::handlers::admin::{media_library, previews, published_pages, restored_pages, trashed_pages};
 use crate::models::{Page, PagePolicy, Status, User};
 
 #[laravel::query]
@@ -203,6 +203,7 @@ async fn editor(user: &User, page: Option<Page>) -> laravel::Result<InertiaPage>
             index: route!(index)?,
             save: route!(update, page)?,
             preview: route!(previews::store)?,
+            media_library: route!(media_library::index)?,
             publication: Some(route!(published_pages::store, page)?),
             restoration: Some(route!(restored_pages::store, page)?),
             trash: Some(route!(destroy, page)?),
@@ -213,6 +214,7 @@ async fn editor(user: &User, page: Option<Page>) -> laravel::Result<InertiaPage>
             index: route!(index)?,
             save: route!(store)?,
             preview: route!(previews::store)?,
+            media_library: route!(media_library::index)?,
             publication: None,
             restoration: None,
             trash: None,
