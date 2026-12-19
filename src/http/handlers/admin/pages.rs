@@ -11,7 +11,7 @@ use crate::actions;
 use crate::actions::pages::Tree;
 use crate::http::handlers::admin::editor::EditorUrls;
 use crate::http::handlers::admin::{media_library, previews, published_pages, restored_pages, trashed_pages};
-use crate::models::{Page, PagePolicy, Status, User};
+use crate::models::{Page, PagePolicy, SiteSettings, Status, User};
 
 #[laravel::query]
 #[derive(Serialize)]
@@ -167,6 +167,9 @@ struct EditorPage {
     status: Status,
     published_at: Option<Timestamp>,
     deleted_at: Option<Timestamp>,
+    /// `published_at` and `deleted_at` as the settings' date and time formats show them...
+    published_label: Option<String>,
+    deleted_label: Option<String>,
     updated_at: Timestamp,
     author: String,
     parent_id: Option<u64>,
@@ -223,9 +226,12 @@ async fn editor(user: &User, page: Option<Page>) -> laravel::Result<InertiaPage>
         },
     };
 
+    let settings = SiteSettings::load().await?;
     let page = match page {
         Some(page) => Some(EditorPage {
             author: User::find_or_fail(page.author_id).await?.name,
+            published_label: page.published_at.map(|at| settings.format_moment(at)).transpose()?,
+            deleted_label: page.deleted_at.map(|at| settings.format_moment(at)).transpose()?,
             id: page.id,
             title: page.title,
             slug: page.slug,

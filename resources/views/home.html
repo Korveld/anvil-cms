@@ -2,6 +2,12 @@
 
 {% block title %}Latest posts{% endblock %}
 
+{% block meta %}
+        {%- if site.description %}
+        <meta name="description" content="{{ site.description }}">
+        {%- endif %}
+{% endblock %}
+
 {% block content %}
     <h1>Latest posts</h1>
 
@@ -10,7 +16,7 @@
             {% for post in posts %}
                 <li>
                     <a href="{{ route("blog::show", post.slug) }}">{{ post.title }}</a>
-                    <time datetime="{{ post.published_at }}">{{ post.published_at|date }}</time>
+                    <time datetime="{{ post.published_at }}">{{ post.published_at|date(site.date_format, tz=site.timezone) }}</time>
                 </li>
             {% endfor %}
         </ul>

@@ -23,6 +23,8 @@ pub fn routes(route: &mut Router) {
             route.get("/profile", admin::profile::edit);
             route.put("/profile", admin::profile::update);
             route.put("/profile/password", admin::profile_passwords::update);
+            route.get("/settings", admin::settings::edit);
+            route.put("/settings", admin::settings::update);
             route.get("/styleguide", admin::styleguide::show);
 
             resource!(posts).except([Action::Show]);

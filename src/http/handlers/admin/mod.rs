@@ -14,6 +14,7 @@ pub mod published_posts;
 pub mod restored_pages;
 pub mod restored_posts;
 pub mod sessions;
+pub mod settings;
 pub mod styleguide;
 pub mod tags;
 pub mod terms;

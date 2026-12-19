@@ -13,7 +13,7 @@ use crate::http::handlers::admin::editor::EditorUrls;
 use crate::http::handlers::admin::media_library::{self, FileEntry};
 use crate::http::handlers::admin::{previews, published_posts, restored_posts, trashed_posts};
 use crate::http::handlers::blog;
-use crate::models::{Category, Media, Post, PostPolicy, Status, Tag, User};
+use crate::models::{Category, Media, Post, PostPolicy, SiteSettings, Status, Tag, User};
 
 #[laravel::query]
 #[derive(Serialize)]
@@ -228,6 +228,9 @@ struct EditorPost {
     status: Status,
     published_at: Option<Timestamp>,
     deleted_at: Option<Timestamp>,
+    /// `published_at` and `deleted_at` as the settings' date and time formats show them...
+    published_label: Option<String>,
+    deleted_label: Option<String>,
     updated_at: Timestamp,
     author: String,
     category_ids: Vec<u64>,
@@ -317,6 +320,9 @@ async fn editor_post(post: Post) -> laravel::Result<EditorPost> {
         .map(|category| category.id)
         .collect();
     let tag_ids = post.tags().get().await?.into_iter().map(|tag| tag.id).collect();
+    let settings = SiteSettings::load().await?;
+    let published_label = post.published_at.map(|at| settings.format_moment(at)).transpose()?;
+    let deleted_label = post.deleted_at.map(|at| settings.format_moment(at)).transpose()?;
     let featured_media = match post.featured_media_id {
         Some(id) => match Media::find(id).await? {
             Some(media) => Some(media_library::file_entry(media).await?),
@@ -334,6 +340,8 @@ async fn editor_post(post: Post) -> laravel::Result<EditorPost> {
         status: post.status,
         published_at: post.published_at,
         deleted_at: post.deleted_at,
+        published_label,
+        deleted_label,
         updated_at: post.updated_at,
         author,
         category_ids,

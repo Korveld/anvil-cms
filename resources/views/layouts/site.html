@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ site.language }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{% block title %}{% endblock %} - {{ app_name }}</title>
+        <title>{% block title %}{% endblock %} - {{ site.name }}</title>
         {%- block meta %}{% endblock %}
         <link rel="icon" href="/favicon.ico" sizes="32x32">
         <link rel="icon" href="/anvilpress-favicon.svg" type="image/svg+xml">
@@ -11,7 +11,10 @@
     </head>
     <body>
         <header>
-            <a href="{{ url('/') }}">{{ app_name }}</a>
+            <a href="{{ url('/') }}">{{ site.name }}</a>
+            {%- if site.description %}
+            <p>{{ site.description }}</p>
+            {%- endif %}
         </header>
 
         <main>

@@ -25,6 +25,9 @@ interface Entry {
     status: Status;
     published_at: string | null;
     deleted_at: string | null;
+    /** The dates as the site's settings format them... */
+    published_label: string | null;
+    deleted_label: string | null;
     updated_at: string;
     author: string;
     excerpt?: string;
@@ -361,7 +364,7 @@ function TrashedBanner({ kind, post, urls, days }: { kind: Kind; post: Entry; ur
         <div className="mx-auto mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-4 rounded-xl border border-warning/30 bg-warning/10 px-5 py-4">
             <p className="text-sm text-fg">
                 This {nouns[kind].one} is in the trash and will be deleted for good {days} days after{' '}
-                {formatDate(post.deleted_at)}. Restore it to edit or publish it again.
+                {post.deleted_label}. Restore it to edit or publish it again.
             </p>
             <div className="flex gap-2">
                 {urls.restoration && (
@@ -711,6 +714,7 @@ function SearchPreview({ form, prefix }: { form: Form; prefix: string }) {
 
 function Publication({ post, urls, dirty, trashed }: { post: Entry; urls: Urls; dirty: boolean; trashed: boolean }) {
     const errors = usePage<{ errors: Record<string, string> }>().props.errors;
+    const timezone = useSiteTimezone();
     const [publishAt, setPublishAt] = useState('');
 
     if (!urls.publication || trashed) return null;
@@ -723,7 +727,7 @@ function Publication({ post, urls, dirty, trashed }: { post: Entry; urls: Urls; 
                 <p className="text-sm text-fg-secondary">
                     {post.status === 'scheduled' ? 'Goes live on ' : 'Published on '}
                     <time dateTime={post.published_at ?? undefined} className="text-fg">
-                        {formatDate(post.published_at)}
+                        {post.published_label}
                     </time>
                     .
                 </p>
@@ -751,7 +755,9 @@ function Publication({ post, urls, dirty, trashed }: { post: Entry; urls: Urls; 
                     onChange={(event) => setPublishAt(event.target.value)}
                     className={controlClasses}
                 />
-                <p className="mt-1.5 text-xs text-fg-muted">Leave empty to publish now. Times are in UTC.</p>
+                <p className="mt-1.5 text-xs text-fg-muted">
+                    Leave empty to publish now. Times are in {timezone.replace(/_/g, ' ')}.
+                </p>
                 <FieldError message={errors.publish_at} />
             </div>
             <Button
@@ -935,10 +941,9 @@ function useRelativeTime(iso: string | null) {
     }, [iso, now]);
 }
 
-function formatDate(iso: string | null) {
-    if (!iso) return '';
-
-    return `${new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(iso))} UTC`;
+/** The site's time zone from the settings, which the publish date field is read in... */
+function useSiteTimezone() {
+    return usePage<{ timezone: string }>().props.timezone;
 }
 
 /** A rough plain-text version for the search preview; the site builds the real one on the server... */

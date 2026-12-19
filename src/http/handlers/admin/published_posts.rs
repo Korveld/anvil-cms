@@ -5,12 +5,12 @@ use laravel::validation::invalid;
 
 use crate::actions;
 use crate::http::handlers::admin::posts;
-use crate::models::{Post, PostPolicy, Status, User};
+use crate::models::{Post, PostPolicy, SiteSettings, Status, User};
 
 #[laravel::input]
 #[validate(authorize(PostPolicy::publish, route))]
 pub struct PublishPost {
-    /// From `<input type="datetime-local">`; empty means now. Read as UTC until the site time zone setting (2.9)...
+    /// From `<input type="datetime-local">`, in the site's time zone; empty means now...
     #[validate(date_format("%Y-%m-%dT%H:%M"))]
     publish_at: Option<String>,
 }
@@ -20,8 +20,9 @@ pub async fn store(post: Post, Valid(form): Valid<PublishPost>) -> laravel::Resu
         return Ok(redirect!(posts::edit, &post).with("error", "Restore the post before publishing it."));
     }
 
+    let timezone = SiteSettings::load().await?.timezone;
     let at = match form.publish_at.as_deref() {
-        Some(value) => match DateTime::strptime("%Y-%m-%dT%H:%M", value).and_then(|at| at.in_tz("UTC")) {
+        Some(value) => match DateTime::strptime("%Y-%m-%dT%H:%M", value).and_then(|at| at.in_tz(&timezone)) {
             Ok(at) => Some(at.timestamp()),
             Err(_) => invalid!(publish_at => "Enter a valid date and time."),
         },

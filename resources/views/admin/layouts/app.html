@@ -10,12 +10,13 @@
     ["Tags", "/admin/tags", "tags", false, can_manage_terms],
     ["Media", "/admin/media", "image", false, true],
     ["Users", "/admin/users", "users", false, can_manage_users],
+    ["Settings", "/admin/settings", "settings", false, can_manage_settings],
     ["Styleguide", "/admin/styleguide", "palette", false, true],
 ] %}
 <!DOCTYPE html>
 <html lang="en">
     <head>
-        <title>{% block title %}{% endblock %} · {{ app_name }} admin</title>
+        <title>{% block title %}{% endblock %} · {{ site.name }} admin</title>
         {% include "admin.partials.head" %}
     </head>
     <body>

@@ -5,7 +5,7 @@
 {% block meta %}
         <meta name="description" content="{{ description }}">
         <meta property="og:type" content="article">
-        <meta property="og:site_name" content="{{ app_name }}">
+        <meta property="og:site_name" content="{{ site.name }}">
         <meta property="og:title" content="{{ post.title }}">
         <meta property="og:description" content="{{ description }}">
         <meta property="og:url" content="{{ canonical_url }}">
@@ -25,7 +25,7 @@
         <h1>{{ post.title }}</h1>
 
         <p>
-            <time datetime="{{ post.published_at }}">{{ post.published_at|date }}</time>
+            <time datetime="{{ post.published_at }}">{{ post.published_at|date(site.date_format, tz=site.timezone) }}</time>
             · {{ post.author.name }}
         </p>
 
