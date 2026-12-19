@@ -62,10 +62,11 @@ WordPress is convenient, but its usual weak spots (vulnerable plugins, XSS, SQL 
 ```shell
 git clone https://github.com/Korveld/anvilpress.git
 cd anvilpress
-git switch 0.0.2   # the current development branch
+git switch 0.0.2    # the current development branch
 
-npm run setup      # .env, PostgreSQL in Docker, npm packages, APP_KEY, migrations
-laravel dev        # app, queue worker and Vite
+npm run setup       # .env, PostgreSQL in Docker, npm packages, APP_KEY, migrations
+laravel user:create # the first admin account (there is no public registration)
+laravel dev         # app, queue worker and Vite
 ```
 
 `npm run setup` is safe to run again: it keeps an existing `.env` and `APP_KEY` and only applies new migrations. To use your own PostgreSQL instead of Docker, copy `.env.example` to `.env`, point `DATABASE_URL` at your server and run `npm run setup -- --no-docker`.
