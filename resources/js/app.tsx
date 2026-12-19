@@ -1,5 +1,9 @@
 import { createInertiaApp, router } from '@inertiajs/react';
 
+import { releaseReloadStreamsOnPageHide } from './dev-reload';
+
+if (import.meta.env.DEV) releaseReloadStreamsOnPageHide();
+
 void createInertiaApp({
     serverHead: true,
     progress: {

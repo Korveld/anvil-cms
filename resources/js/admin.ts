@@ -1,8 +1,12 @@
 import Alpine from 'alpinejs';
 import htmx from 'htmx.org';
 
+import { releaseReloadStreamsOnPageHide } from './dev-reload';
+
 // Nothing here relies on hx-on or js: expressions, and refusing eval keeps the admin ready for a strict CSP...
 htmx.config.allowEval = false;
+
+if (import.meta.env.DEV) releaseReloadStreamsOnPageHide();
 
 type Theme = 'system' | 'light' | 'dark';
 
