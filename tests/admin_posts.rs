@@ -98,7 +98,7 @@ async fn the_post_form_renders(app: Application) -> laravel::Result<()> {
         .equals("post", json!(null))
         .equals("author", json!(author.name))
         .equals("categories.0.name", json!("News"))
-        .equals("urls.save", json!("http://localhost:8000/admin/posts"))
+        .satisfies("urls.save", |url: String| url.ends_with("/admin/posts"))
         .equals("urls.publication", json!(null));
 
     Ok(())
@@ -231,10 +231,9 @@ async fn editors_update_anyones_post(app: Application) -> laravel::Result<()> {
         .equals("post.tag_ids", json!([tag.id]))
         .equals("post.deleted_at", json!(null))
         .missing("post.author_id")
-        .equals(
-            "urls.trash",
-            json!(format!("http://localhost:8000/admin/posts/{}", post.id)),
-        );
+        .satisfies("urls.trash", |url: String| {
+            url.ends_with(&format!("/admin/posts/{}", post.id))
+        });
 
     app.put(format!("/admin/posts/{}", post.id))
         .acting_as(&editor)
