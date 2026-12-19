@@ -3,8 +3,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const icons = [
     'external-link',
+    'file',
     'file-text',
     'folder',
+    'folder-plus',
     'house',
     'image',
     'log-out',
@@ -18,6 +20,7 @@ const icons = [
     'sun',
     'tags',
     'trash-2',
+    'upload',
     'users',
 ];
 

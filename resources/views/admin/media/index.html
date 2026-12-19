@@ -1,0 +1,162 @@
+{% extends "admin.layouts.app" %}
+
+{% block title %}{{ folder.name if folder else "Media" }}{% endblock %}
+
+{% block breadcrumbs %}
+    {%- if breadcrumbs %}
+        <a href="{{ route("media::index") }}" class="hover:text-fg">Media</a>
+        {%- for crumb in breadcrumbs %}
+            <span class="mx-1.5 text-fg-muted">/</span>
+            {%- if loop.last %}
+                <span class="text-fg" aria-current="page">{{ crumb.name }}</span>
+            {%- else %}
+                <a href="{{ route("media::index") }}?folder={{ crumb.id }}" class="hover:text-fg">{{ crumb.name }}</a>
+            {%- endif %}
+        {%- endfor %}
+    {%- else %}
+        <span class="text-fg" aria-current="page">Media</span>
+    {%- endif %}
+{% endblock %}
+
+{% block actions %}
+    <form method="POST" action="{{ route("media::store") }}" enctype="multipart/form-data" x-data>
+        {{ csrf_field() }}
+        {%- if folder %}<input type="hidden" name="folder_id" value="{{ folder.id }}">{% endif %}
+        <label class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md bg-accent px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover focus-within:ring-2 focus-within:ring-accent/30">
+            {{ icon("upload") }}Upload files
+            <input type="file" name="files[]" multiple class="sr-only"
+                   accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                   x-on:change="$el.form.requestSubmit()">
+        </label>
+    </form>
+{% endblock %}
+
+{% block content %}
+    <div x-data="uploader"
+         x-on:dragover.prevent="dragging = true"
+         x-on:dragleave.self="dragging = false"
+         x-on:drop.prevent="drop($event)"
+         class="relative space-y-6">
+        {# The header's form uploads on click; this one takes files dropped on the library. #}
+        <form method="POST" action="{{ route("media::store") }}" enctype="multipart/form-data" x-ref="form" class="hidden">
+            {{ csrf_field() }}
+            {%- if folder %}<input type="hidden" name="folder_id" value="{{ folder.id }}">{% endif %}
+            <input type="file" name="files[]" multiple x-ref="input">
+        </form>
+
+        <div x-show="dragging" x-cloak
+             class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-accent bg-accent-subtle/80 text-sm font-medium text-accent-fg">
+            Drop files to upload them to /media/{{ directory ~ "/" if directory }}
+        </div>
+        <p x-show="uploading" x-cloak class="text-sm text-fg-secondary" role="status">Uploading…</p>
+
+        {%- for field in ["files", "folder_id"] %}
+            {%- if error(field) %}{{ ui.alert(error(field), "danger") }}{% endif %}
+        {%- endfor %}
+
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <form method="GET" action="{{ route("media::index") }}" role="search"
+                  hx-get="{{ route("media::index") }}"
+                  hx-target="#results"
+                  hx-push-url="true"
+                  hx-trigger="input changed delay:300ms from:find input[type=search]"
+                  class="w-full max-w-sm">
+                {{ ui.input("search", "Search all files", type="search", value=filters.search) }}
+                <noscript>{{ ui.button("Search", "secondary", attrs={"type": "submit"}) }}</noscript>
+            </form>
+
+            <div class="flex flex-wrap items-end gap-3">
+                {%- if can_manage_folders %}
+                    <form method="POST" action="{{ route("media_folders::store") }}" class="flex items-end gap-2">
+                        {{ csrf_field() }}
+                        {%- if folder %}<input type="hidden" name="parent_id" value="{{ folder.id }}">{% endif %}
+                        {{ ui.input("name", "New folder", attrs={"maxlength": 100, "placeholder": "events", "required": true}) }}
+                        {% call ui.button(variant="secondary", attrs={"type": "submit", "class": "mb-0.5"}) %}{{ icon("folder-plus") }}Create{% endcall %}
+                    </form>
+                {%- endif %}
+                {%- if can_delete_folder %}
+                    {{ ui.confirm("Delete the folder “" ~ folder.name ~ "”?", "The folder is empty, so nothing else is removed.", action=route("media_folders::destroy", folder), trigger="Delete folder") }}
+                {%- endif %}
+            </div>
+        </div>
+
+        {%- if can_rename_folder %}
+            <details class="group rounded-xl border border-line bg-surface" {% if error("new_name") %}open{% endif %}>
+                <summary class="flex cursor-pointer items-center gap-2 px-5 py-3.5 text-sm font-medium text-fg">{{ icon("pencil-line") }}Rename this folder</summary>
+                <form method="POST" action="{{ route("media_folders::update", folder) }}" class="space-y-4 border-t border-line px-5 py-4">
+                    {{ csrf_field() }}
+                    <input type="hidden" name="_method" value="PUT">
+                    <div role="alert" class="space-y-1 rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-fg">
+                        <p>Renaming changes the address of every file in this folder and its subfolders: <code>/media/{{ directory }}/…</code> moves to the new name.</p>
+                        {%- if linking_posts %}
+                            <p class="font-medium text-danger">{{ linking_posts }} {{ "post or page links" if linking_posts == 1 else "posts and pages link" }} to files here. Their images and links will break until you update them.</p>
+                        {%- else %}
+                            <p class="text-fg-secondary">No posts or pages link to files here right now.</p>
+                        {%- endif %}
+                    </div>
+                    <div class="flex max-w-md items-end gap-2">
+                        <div class="flex-1">{{ ui.input("new_name", "New name", value=folder.name, attrs={"maxlength": 100, "required": true}) }}</div>
+                        {{ ui.button("Rename", attrs={"type": "submit", "class": "mb-0.5"}) }}
+                    </div>
+                </form>
+            </details>
+        {%- endif %}
+
+        <p class="text-sm text-fg-secondary">
+            Files here are served at <code class="rounded bg-elevated px-1.5 py-0.5 text-fg">/media/{{ directory ~ "/" if directory }}…</code>
+            and keep the name they were uploaded with; a second file with the same name gets <code class="rounded bg-elevated px-1.5 py-0.5 text-fg">-1</code>, <code class="rounded bg-elevated px-1.5 py-0.5 text-fg">-2</code>, ….
+            JPEG, PNG, GIF, WebP and PDF up to {{ max_upload_megabytes }} MB each.
+        </p>
+
+        {%- if folders %}
+            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+                {%- for child in folders %}
+                    <li>
+                        <a href="{{ route("media::index") }}?folder={{ child.id }}"
+                           class="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 py-3 text-sm font-medium text-fg hover:border-line-strong hover:bg-elevated">
+                            <span class="text-accent-fg">{{ icon("folder") }}</span>
+                            <span class="truncate">{{ child.name }}</span>
+                        </a>
+                    </li>
+                {%- endfor %}
+            </ul>
+        {%- endif %}
+
+        <div id="results" class="space-y-4">
+            {%- block results %}
+                {%- if files.data %}
+                    <ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+                        {%- for tile in files.data %}
+                            <li>
+                                <a href="{{ route("media::show", tile.media) }}" class="group block overflow-hidden rounded-lg border border-line bg-surface hover:border-line-strong">
+                                    <span class="flex aspect-square items-center justify-center bg-canvas">
+                                        {%- if tile.media.mime_type is startingwith("image/") %}
+                                            <img src="{{ tile.thumb_url }}" alt="" loading="lazy" class="size-full object-cover">
+                                        {%- else %}
+                                            <span class="flex flex-col items-center gap-1 text-fg-muted">{{ icon("file") }}<span class="text-xs font-medium uppercase">{{ tile.media.mime_type|replace("application/", "")|upper }}</span></span>
+                                        {%- endif %}
+                                    </span>
+                                    <span class="block px-3 py-2">
+                                        <span class="block truncate text-sm font-medium text-fg group-hover:text-accent-fg" title="{{ tile.media.filename }}">{{ tile.media.filename }}</span>
+                                        <span class="block truncate text-xs text-fg-muted">
+                                            {%- if filters.search %}/media/{{ tile.media.path }}{% else %}{{ tile.media.size|file_size }}{% if tile.media.width %} · {{ tile.media.width }}×{{ tile.media.height }}{% endif %}{% endif -%}
+                                        </span>
+                                    </span>
+                                </a>
+                            </li>
+                        {%- endfor %}
+                    </ul>
+                    {{ ui.pagination(files) }}
+                {%- else %}
+                    <div class="rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
+                        <p class="text-sm text-fg-secondary">
+                            {%- if filters.search %}No files match this search.
+                            {%- elif folders %}No files in this folder yet.
+                            {%- else %}Nothing here yet. Upload files or drop them on this page.{% endif -%}
+                        </p>
+                    </div>
+                {%- endif %}
+            {%- endblock %}
+        </div>
+    </div>
+{% endblock %}

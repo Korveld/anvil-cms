@@ -1,0 +1,78 @@
+{% extends "admin.layouts.app" %}
+
+{% block title %}{{ media.filename }}{% endblock %}
+
+{% block breadcrumbs %}
+    <a href="{{ route("media::index") }}" class="hover:text-fg">Media</a>
+    {%- for crumb in breadcrumbs %}
+        <span class="mx-1.5 text-fg-muted">/</span>
+        <a href="{{ route("media::index") }}?folder={{ crumb.id }}" class="hover:text-fg">{{ crumb.name }}</a>
+    {%- endfor %}
+    <span class="mx-1.5 text-fg-muted">/</span>
+    <span class="text-fg" aria-current="page">{{ media.filename }}</span>
+{% endblock %}
+
+{% block actions %}{{ ui.button("Open file", "secondary", href=file_url, attrs={"target": "_blank", "rel": "noreferrer"}) }}{% endblock %}
+
+{% block content %}
+    <div class="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
+        <div class="flex min-h-64 items-center justify-center overflow-hidden rounded-xl border border-line bg-canvas p-4">
+            {%- if media.mime_type is startingwith("image/") %}
+                <img src="{{ preview_url }}" alt="" class="max-h-[70vh] w-auto rounded">
+            {%- else %}
+                <a href="{{ file_url }}" target="_blank" rel="noreferrer" class="flex flex-col items-center gap-2 text-fg-secondary hover:text-fg">
+                    {{ icon("file") }}<span class="text-sm">Open the {{ media.mime_type|replace("application/", "")|upper }} in a new tab</span>
+                </a>
+            {%- endif %}
+        </div>
+
+        <div class="space-y-6">
+            {% call ui.card("Details") %}
+                <dl class="space-y-3 text-sm">
+                    <div>
+                        <dt class="text-fg-secondary">Address</dt>
+                        <dd class="mt-1"><input type="text" readonly value="{{ file_url }}" aria-label="File address" class="{{ ui.control_classes(none) }}" x-data x-on:focus="$el.select()"></dd>
+                    </div>
+                    <div class="flex justify-between gap-4"><dt class="text-fg-secondary">Type</dt><dd class="text-fg">{{ media.mime_type }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-fg-secondary">Size</dt><dd class="text-fg">{{ media.size|file_size }}</dd></div>
+                    {%- if media.width %}
+                        <div class="flex justify-between gap-4"><dt class="text-fg-secondary">Dimensions</dt><dd class="text-fg">{{ media.width }} × {{ media.height }} px</dd></div>
+                    {%- endif %}
+                    <div class="flex justify-between gap-4"><dt class="text-fg-secondary">Uploaded by</dt><dd class="text-fg">{{ author }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-fg-secondary">Uploaded</dt><dd class="text-fg"><time datetime="{{ media.created_at }}">{{ media.created_at|for_humans }}</time></dd></div>
+                </dl>
+            {% endcall %}
+
+            {%- if can_move %}
+                {% call ui.card("Move to folder") %}
+                    <form method="POST" action="{{ route("media::update", media) }}" class="space-y-4">
+                        {{ csrf_field() }}
+                        <input type="hidden" name="_method" value="PUT">
+                        {{ ui.select("folder_id", "Folder", folders, selected=(media.folder_id|string if media.folder_id else "")) }}
+                        <div role="alert" class="space-y-1 rounded-md border border-warning/30 bg-warning/10 px-3 py-2.5 text-sm text-fg">
+                            <p>Moving changes the file's address. A file with the same name in that folder gets <code>-1</code>, <code>-2</code>, ….</p>
+                            {%- if linking_posts %}
+                                <p class="font-medium text-danger">{{ linking_posts }} {{ "post or page shows" if linking_posts == 1 else "posts and pages show" }} this file. Their images and links will break until you update them.</p>
+                            {%- else %}
+                                <p class="text-fg-secondary">No posts or pages show this file right now.</p>
+                            {%- endif %}
+                        </div>
+                        {{ ui.button("Move", "secondary", attrs={"type": "submit"}) }}
+                    </form>
+                {% endcall %}
+            {%- endif %}
+
+            {%- if can_delete %}
+                {% call ui.card("Delete file") %}
+                    <div class="space-y-4">
+                        <p class="text-sm text-fg-secondary">
+                            {%- if linking_posts %}{{ linking_posts }} {{ "post or page shows" if linking_posts == 1 else "posts and pages show" }} this file and will show a broken image or link.
+                            {%- else %}No posts or pages show this file right now.{% endif -%}
+                        </p>
+                        {{ ui.confirm("Delete “" ~ media.filename ~ "”?", "The file and its resized copies are removed. This can't be undone.", action=route("media::destroy", media)) }}
+                    </div>
+                {% endcall %}
+            {%- endif %}
+        </div>
+    </div>
+{% endblock %}

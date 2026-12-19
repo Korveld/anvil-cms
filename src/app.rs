@@ -16,6 +16,9 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_views(|views, _| {
             views.share("app_version", env!("CARGO_PKG_VERSION"));
+            views.minijinja(|environment| {
+                environment.add_filter("file_size", crate::support::files::human_size);
+            });
         })
         .with_routing(|routing, _| {
             routing

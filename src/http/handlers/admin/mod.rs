@@ -1,6 +1,8 @@
 pub mod categories;
 pub mod dashboard;
 pub mod editor;
+pub mod media;
+pub mod media_folders;
 pub mod pages;
 pub mod posts;
 pub mod previews;

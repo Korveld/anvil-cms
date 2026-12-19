@@ -51,6 +51,27 @@ Alpine.data('confirmDialog', () => ({
     },
 }));
 
+/** The media library's upload form: sends as soon as files are chosen or dropped anywhere on the library... */
+Alpine.data('uploader', () => ({
+    dragging: false,
+    uploading: false,
+
+    upload() {
+        this.uploading = true;
+        (this.$refs.form as HTMLFormElement).requestSubmit();
+    },
+
+    drop(event: DragEvent) {
+        this.dragging = false;
+
+        const files = event.dataTransfer?.files;
+        if (!files?.length || this.uploading) return;
+
+        (this.$refs.input as HTMLInputElement).files = files;
+        this.upload();
+    },
+}));
+
 document.addEventListener('htmx:configRequest', (event) => {
     const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
 

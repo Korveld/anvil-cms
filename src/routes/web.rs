@@ -1,4 +1,5 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 use laravel::routing::{Action, resource};
 
@@ -34,6 +35,17 @@ pub fn routes(route: &mut Router) {
             route.post("/previews", admin::previews::store);
             resource!(categories).except([Action::Create, Action::Show]);
             resource!(tags).except([Action::Create, Action::Show]);
+            route.get("/media", admin::media::index);
+            // Twenty files of up to MAX_UPLOAD_KILOBYTES each, plus the form around them...
+            route
+                .post("/media", admin::media::store)
+                .middleware(LimitUploads::megabytes(210));
+            route.get("/media/{media}", admin::media::show);
+            route.put("/media/{media}", admin::media::update);
+            route.delete("/media/{media}", admin::media::destroy);
+            route.post("/media-folders", admin::media_folders::store);
+            route.put("/media-folders/{media_folder}", admin::media_folders::update);
+            route.delete("/media-folders/{media_folder}", admin::media_folders::destroy);
         });
     });
 
