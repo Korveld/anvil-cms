@@ -11,4 +11,5 @@
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
     })();
 </script>
-{{ vite("resources/js/admin.ts") }}
+{# The stylesheet is its own entry so the dev server serves it as a render-blocking link, not from JavaScript... #}
+{{ vite("resources/css/admin.css", "resources/js/admin.ts") }}

@@ -2,7 +2,7 @@
 @import '@fontsource-variable/inter';
 
 @source '../views/admin';
-@source './admin.ts';
+@source '../js/admin.ts';
 
 @source not '../../src';
 @source not '../../storage';
