@@ -221,7 +221,7 @@ async fn editors_update_anyones_post(app: Application) -> laravel::Result<()> {
         .acting_as(&editor)
         .await
         .assert_ok()
-        .assert_see_text("Delete this post?");
+        .assert_see_text("Move to trash");
 
     app.put(format!("/admin/posts/{}", post.id))
         .acting_as(&editor)
@@ -313,17 +313,164 @@ async fn a_publication_date_must_be_valid(app: Application) -> laravel::Result<(
 }
 
 #[laravel::test]
-async fn authors_delete_their_own_posts(app: Application) -> laravel::Result<()> {
+async fn deleting_a_post_moves_it_to_the_trash(app: Application) -> laravel::Result<()> {
     let author = User::factory().create().await?;
-    let post = Post::factory().for_(Post::author, &author).create().await?;
+    let post = Post::factory()
+        .published()
+        .for_(Post::author, &author)
+        .state(|post, _| post.title("Old news").slug("old-news"))
+        .create()
+        .await?;
 
     app.delete(format!("/admin/posts/{}", post.id))
         .acting_as(&author)
         .await
         .assert_redirect_to("/admin/posts")
-        .assert_session_has("status", "Post deleted.");
+        .assert_session_has("status", "Post moved to the trash.");
 
-    app.assert_model_missing(&post).await;
+    assert!(Post::find_or_fail(post.id).await?.is_trashed());
+    app.get("/blog/old-news").await.assert_status(404);
+    app.get("/admin/posts")
+        .acting_as(&author)
+        .await
+        .assert_dont_see_text("Old news");
+    app.get("/admin/posts?trashed=true")
+        .acting_as(&author)
+        .await
+        .assert_see_text("Old news")
+        .assert_see_text("deleted for good after 30 days");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn trashed_posts_can_be_restored_as_drafts(app: Application) -> laravel::Result<()> {
+    let author = User::factory().create().await?;
+    let post = Post::factory()
+        .published()
+        .for_(Post::author, &author)
+        .state(|post, _| post.deleted_at(laravel::now()))
+        .create()
+        .await?;
+
+    app.get(format!("/admin/posts/{}/edit", post.id))
+        .acting_as(&author)
+        .await
+        .assert_see_text("This post is in the trash")
+        .assert_dont_see_text("Move to trash");
+
+    app.post(format!("/admin/posts/{}/restoration", post.id))
+        .acting_as(&author)
+        .await
+        .assert_session_has("status", "Post restored as a draft.");
+
+    let post = Post::find_or_fail(post.id).await?;
+    assert!(!post.is_trashed());
+    assert_eq!(post.status, Status::Draft);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn trashed_posts_cannot_be_edited_or_published(app: Application) -> laravel::Result<()> {
+    let author = User::factory().create().await?;
+    let post = Post::factory()
+        .for_(Post::author, &author)
+        .state(|post, _| post.title("Binned").deleted_at(laravel::now()))
+        .create()
+        .await?;
+
+    app.put(format!("/admin/posts/{}", post.id))
+        .acting_as(&author)
+        .form([("title", "Changed")])
+        .await
+        .assert_session_has("error", "Restore the post before editing it.");
+    app.post(format!("/admin/posts/{}/publication", post.id))
+        .acting_as(&author)
+        .await
+        .assert_session_has("error", "Restore the post before publishing it.");
+
+    let post = Post::find_or_fail(post.id).await?;
+    assert_eq!(post.title, "Binned");
+    assert_eq!(post.status, Status::Draft);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_trashed_posts_can_be_deleted_for_good(app: Application) -> laravel::Result<()> {
+    let author = User::factory().create().await?;
+    let live = Post::factory().for_(Post::author, &author).create().await?;
+    let binned = Post::factory()
+        .for_(Post::author, &author)
+        .state(|post, _| post.deleted_at(laravel::now()))
+        .create()
+        .await?;
+
+    app.delete(format!("/admin/trash/{}", live.id))
+        .acting_as(&author)
+        .await
+        .assert_session_has("error", "Move the post to the trash first.");
+    app.assert_model_exists(&live).await;
+
+    app.delete(format!("/admin/trash/{}", binned.id))
+        .acting_as(&author)
+        .await
+        .assert_session_has("status", "Post deleted for good.");
+    app.assert_model_missing(&binned).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn authors_cannot_bin_other_peoples_posts(app: Application) -> laravel::Result<()> {
+    let author = User::factory().create().await?;
+    let post = Post::factory()
+        .state(|post, _| post.deleted_at(laravel::now()))
+        .create()
+        .await?;
+
+    app.post(format!("/admin/posts/{}/restoration", post.id))
+        .acting_as(&author)
+        .await
+        .assert_forbidden();
+    app.delete(format!("/admin/trash/{}", post.id))
+        .acting_as(&author)
+        .await
+        .assert_forbidden();
+
+    app.assert_model_exists(&post).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_excerpt_is_saved_and_describes_the_post(app: Application) -> laravel::Result<()> {
+    let author = User::factory().create().await?;
+
+    app.post("/admin/posts")
+        .acting_as(&author)
+        .form([
+            ("title", "With an excerpt"),
+            ("content", "The body."),
+            ("excerpt", "A short summary."),
+        ])
+        .await
+        .assert_redirect();
+
+    let post = Post::query()
+        .filter(Post::slug.eq("with-an-excerpt"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(post.excerpt, "A short summary.");
+
+    app.post(format!("/admin/posts/{}/publication", post.id))
+        .acting_as(&author)
+        .await
+        .assert_redirect();
+    app.get("/blog/with-an-excerpt")
+        .await
+        .assert_see_html(r#"<meta name="description" content="A short summary.">"#);
 
     Ok(())
 }

@@ -1,8 +1,11 @@
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::time::Timestamp;
+use laravel::time::{Timestamp, ToSpan};
 
 use crate::models::{Post, Status, Tag};
+
+/// How long a post stays in the trash before it's deleted for good, as WordPress's EMPTY_TRASH_DAYS...
+pub const TRASH_DAYS: i64 = 30;
 
 /// Turns `source` into a slug no other post uses, adding `-2`, `-3`, … when it's taken...
 pub async fn unique_slug(source: &str, except: Option<u64>) -> laravel::Result<String> {
@@ -81,4 +84,34 @@ async fn find_or_create_tag(name: &str) -> laravel::Result<Tag> {
         slug: &slug
     })
     .await
+}
+
+pub async fn trash(mut post: Post) -> laravel::Result<Post> {
+    update!(post {
+        deleted_at: laravel::now()
+    })
+    .await?;
+
+    Ok(post)
+}
+
+/// Restored posts come back as drafts, as in WordPress, so nothing reappears on the site by surprise...
+pub async fn restore(mut post: Post) -> laravel::Result<Post> {
+    update!(post {
+        deleted_at: None::<Timestamp>,
+        status: Status::Draft
+    })
+    .await?;
+
+    Ok(post)
+}
+
+/// Deletes posts that have been in the trash for longer than `days`; returns how many went...
+pub async fn empty_trash(days: i64) -> laravel::Result<u64> {
+    let cutoff = laravel::now() - days.days();
+
+    Post::query()
+        .filter(Post::trashed() & Post::deleted_at.lt(cutoff))
+        .delete()
+        .await
 }

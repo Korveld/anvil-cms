@@ -15,16 +15,35 @@
 {% endblock %}
 
 {% block content %}
+    {%- set trashed = post and post.deleted_at %}
+    {%- if trashed %}
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-warning/30 bg-warning/10 px-5 py-4">
+            <p class="text-sm text-fg">
+                This post is in the trash and will be deleted for good {{ trash_days }} days after
+                <time datetime="{{ post.deleted_at }}">{{ post.deleted_at|date }}</time>. Restore it to edit or publish it again.
+            </p>
+            <div class="flex gap-2">
+                <form method="POST" action="{{ route("restored_posts::store", post) }}">
+                    {{ csrf_field() }}
+                    {{ ui.button("Restore as draft", attrs={"type": "submit"}) }}
+                </form>
+                {{ ui.confirm("Delete this post for good?", "“" ~ post.title ~ "” and its category and tag links will be removed. This can't be undone.", action=route("trashed_posts::destroy", post), trigger="Delete forever", confirm_label="Delete forever") }}
+            </div>
+        </div>
+    {%- endif %}
+
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <form method="POST" action="{{ route("posts::update", post) if post else route("posts::store") }}" class="space-y-6">
             {{ csrf_field() }}
             {%- if post %}<input type="hidden" name="_method" value="PUT">{% endif %}
+            <fieldset {% if trashed %}disabled{% endif %} class="space-y-6 disabled:opacity-60">
 
             {% call ui.card() %}
                 <div class="space-y-5">
                     {{ ui.input("title", "Title", value=post.title if post else none, attrs={"required": true, "maxlength": 255}) }}
                     {{ ui.input("slug", "Slug", value=post.slug if post else none, hint="The address is /blog/your-slug. Leave it empty to build it from the title.") }}
                     {{ ui.textarea("content", "Content", value=post.content if post else none, rows=16, hint="Markdown. The editor with a live preview arrives with the next update.", attrs={"class": "font-mono"}) }}
+                    {{ ui.textarea("excerpt", "Excerpt", value=post.excerpt if post else none, rows=3, hint="A short summary for search results and post lists. Leave it empty to use the start of the post.", attrs={"maxlength": 1000}) }}
                 </div>
             {% endcall %}
 
@@ -40,10 +59,11 @@
                 {{ ui.button("Save" if post else "Save draft", attrs={"type": "submit"}) }}
                 {{ ui.button("Cancel", "ghost", href=route("posts::index")) }}
             </div>
+            </fieldset>
         </form>
 
         <aside class="space-y-6">
-            {%- if post %}
+            {%- if post and not trashed %}
                 {% call ui.card("Publication") %}
                     <div class="space-y-4">
                         <div class="flex items-center justify-between gap-3">
@@ -71,13 +91,12 @@
                     </div>
                 {% endcall %}
 
-                {% call ui.card("Delete") %}
-                    <div class="space-y-3">
-                        <p class="text-sm text-fg-secondary">Removes the post and its category and tag links.</p>
-                        {{ ui.confirm("Delete this post?", "“" ~ post.title ~ "” will be removed for good. This can't be undone.", action=route("posts::destroy", post), trigger="Delete post") }}
-                    </div>
-                {% endcall %}
-            {%- else %}
+                <form method="POST" action="{{ route("posts::destroy", post) }}" class="px-1">
+                    {{ csrf_field() }}
+                    <input type="hidden" name="_method" value="DELETE">
+                    <button type="submit" class="inline-flex items-center gap-2 text-sm font-medium text-danger hover:underline">{{ icon("trash-2") }}Move to trash</button>
+                </form>
+            {%- elif not post %}
                 {% call ui.card("Publication") %}
                     <p class="text-sm text-fg-secondary">Save the draft first, then publish it or schedule it from here.</p>
                 {% endcall %}

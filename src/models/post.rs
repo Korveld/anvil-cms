@@ -16,8 +16,12 @@ pub struct Post {
     #[default]
     pub content: String,
     #[default]
+    pub excerpt: String,
+    #[default]
     pub status: Status,
     pub published_at: Option<Timestamp>,
+    /// Set while the post is in the trash...
+    pub deleted_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -40,7 +44,34 @@ pub enum Status {
 
 impl Post {
     pub fn published() -> Condition {
-        Post::status.eq(Status::Published) & Post::published_at.le(laravel::now())
+        Post::status.eq(Status::Published) & Post::published_at.le(laravel::now()) & Post::not_trashed()
+    }
+
+    pub fn not_trashed() -> Condition {
+        Post::deleted_at.is_null()
+    }
+
+    pub fn trashed() -> Condition {
+        Post::deleted_at.is_not_null()
+    }
+
+    pub fn is_trashed(&self) -> bool {
+        self.deleted_at.is_some()
+    }
+
+    /// The excerpt, or the start of the content when there is none; for meta descriptions and lists...
+    pub fn summary(&self) -> String {
+        let source = if self.excerpt.trim().is_empty() {
+            &self.content
+        } else {
+            &self.excerpt
+        };
+        let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
+
+        match text.char_indices().nth(160) {
+            Some((end, _)) => format!("{}…", text[..end].trim_end()),
+            None => text,
+        }
     }
 }
 

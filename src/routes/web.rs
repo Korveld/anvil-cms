@@ -24,6 +24,8 @@ pub fn routes(route: &mut Router) {
             resource!(posts).except([Action::Show]);
             route.post("/posts/{post}/publication", admin::published_posts::store);
             route.delete("/posts/{post}/publication", admin::published_posts::destroy);
+            route.post("/posts/{post}/restoration", admin::restored_posts::store);
+            route.delete("/trash/{post}", admin::trashed_posts::destroy);
         });
     });
 

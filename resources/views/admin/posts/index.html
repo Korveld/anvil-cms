@@ -1,6 +1,16 @@
 {% extends "admin.layouts.app" %}
 
-{% block title %}Posts{% endblock %}
+{% block title %}{{ "Trash" if filters.trashed else "Posts" }}{% endblock %}
+
+{% block breadcrumbs %}
+    {%- if filters.trashed %}
+        <a href="{{ route("posts::index") }}" class="hover:text-fg">Posts</a>
+        <span class="mx-1.5 text-fg-muted">/</span>
+        <span class="text-fg" aria-current="page">Trash</span>
+    {%- else %}
+        <span class="text-fg" aria-current="page">Posts</span>
+    {%- endif %}
+{% endblock %}
 
 {% block actions %}{{ ui.button("New post", href=route("posts::create")) }}{% endblock %}
 
@@ -16,13 +26,24 @@
         {%- if authors %}
             {{ ui.select("author", "Author", [["", "All authors"]] + authors, selected=filters.author) }}
         {%- endif %}
+        {%- if filters.trashed %}<input type="hidden" name="trashed" value="true">{% endif %}
         <noscript>{{ ui.button("Filter", "secondary", attrs={"type": "submit"}) }}</noscript>
     </form>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+        {%- if filters.trashed %}
+            <p class="text-fg-secondary">Posts in the trash are deleted for good after {{ trash_days }} days. Open one to restore it.</p>
+            <a href="{{ route("posts::index") }}" class="font-medium text-accent-fg hover:underline">Back to posts</a>
+        {%- else %}
+            <span></span>
+            <a href="{{ route("posts::index") }}?trashed=true" class="inline-flex items-center gap-1.5 text-fg-secondary hover:text-fg">{{ icon("trash-2") }}Trash ({{ trash_count }})</a>
+        {%- endif %}
+    </div>
 
     <div id="results" class="space-y-4">
         {%- block results %}
             {%- if posts.data %}
-                {% call ui.table(["Title", "Author", "Status", "Updated"]) %}
+                {% call ui.table(["Title", "Author", "Status", "Deleted" if filters.trashed else "Updated"]) %}
                     {%- for post in posts.data %}
                         <tr class="hover:bg-elevated/50">
                             <td class="px-4 py-3.5">
@@ -31,14 +52,15 @@
                             </td>
                             <td class="px-4 py-3.5 text-fg-secondary">{{ post.author.name }}</td>
                             <td class="px-4 py-3.5">{{ ui.status_badge(post.status) }}</td>
-                            <td class="px-4 py-3.5 text-fg-secondary"><time datetime="{{ post.updated_at }}">{{ post.updated_at|for_humans }}</time></td>
+                            {%- set moment = post.deleted_at if filters.trashed else post.updated_at %}
+                            <td class="px-4 py-3.5 text-fg-secondary"><time datetime="{{ moment }}">{{ moment|for_humans }}</time></td>
                         </tr>
                     {%- endfor %}
                 {% endcall %}
                 {{ ui.pagination(posts) }}
             {%- else %}
                 <div class="rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
-                    <p class="text-sm text-fg-secondary">No posts match these filters.</p>
+                    <p class="text-sm text-fg-secondary">{{ "The trash is empty." if filters.trashed and not filters.search and not filters.status else "No posts match these filters." }}</p>
                 </div>
             {%- endif %}
         {%- endblock %}

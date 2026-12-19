@@ -16,6 +16,8 @@ pub struct PostFilters {
     author: Option<u64>,
     #[validate(max_length(100))]
     search: Option<String>,
+    #[default]
+    trashed: bool,
 }
 
 #[laravel::input]
@@ -26,6 +28,8 @@ pub struct StorePost {
     #[validate(max_length(255))]
     slug: Option<String>,
     content: Option<String>,
+    #[validate(max_length(1000))]
+    excerpt: Option<String>,
     #[serde(default)]
     #[validate(bail, max_items(20), each(exists(Category::id)))]
     category_ids: Vec<u64>,
@@ -44,6 +48,8 @@ pub struct UpdatePost {
     #[validate(max_length(255))]
     slug: Option<String>,
     content: Option<String>,
+    #[validate(max_length(1000))]
+    excerpt: Option<String>,
     #[serde(default)]
     #[validate(bail, max_items(20), each(exists(Category::id)))]
     category_ids: Vec<u64>,
@@ -54,7 +60,7 @@ pub struct UpdatePost {
     new_tags: Option<String>,
 }
 
-/// Filters reload only the results block when htmx asks for it, so the URL in the address bar stays clean...
+/// Lists posts, or the trash with `?trashed=true`; htmx filter requests get only the results block...
 pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<View> {
     user.authorize(PostPolicy::view_any, ()).await?;
 
@@ -67,6 +73,11 @@ pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -
     };
 
     let posts = Post::query()
+        .filter(if filters.trashed {
+            Post::trashed()
+        } else {
+            Post::not_trashed()
+        })
         .filter(filters.status.map(|status| Post::status.eq(status)))
         .filter(author.map(|id| Post::author_id.eq(id)))
         .filter(
@@ -94,9 +105,21 @@ pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -
         Vec::new()
     };
 
+    let trash_count = Post::query()
+        .filter(Post::trashed())
+        .filter(author.map(|id| Post::author_id.eq(id)))
+        .count()
+        .await?;
+
     let partial = request.header("hx-target") == Some("results");
 
-    Ok(view("admin.posts.index", data! { posts, authors, filters }).fragment_if(partial, "results"))
+    let trash_days = actions::posts::TRASH_DAYS;
+
+    Ok(view(
+        "admin.posts.index",
+        data! { posts, authors, filters, trash_count, trash_days },
+    )
+    .fragment_if(partial, "results"))
 }
 
 pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<View> {
@@ -117,6 +140,7 @@ pub async fn store(
             title: &form.title,
             slug: &slug,
             content: form.content.as_deref().unwrap_or_default(),
+            excerpt: form.excerpt.as_deref().unwrap_or_default(),
         })
         .await?;
 
@@ -151,6 +175,10 @@ pub async fn edit(Authenticated(user): Authenticated<User>, post: Post) -> larav
 }
 
 pub async fn update(mut post: Post, Valid(form): Valid<UpdatePost>) -> laravel::Result<Redirect> {
+    if post.is_trashed() {
+        return Ok(redirect!(edit, &post).with("error", "Restore the post before editing it."));
+    }
+
     let slug = slug_for(form.slug.as_deref(), &form.title, Some(post.id)).await?;
 
     db::transaction(async |_| {
@@ -158,6 +186,7 @@ pub async fn update(mut post: Post, Valid(form): Valid<UpdatePost>) -> laravel::
             title: &form.title,
             slug: &slug,
             content: form.content.as_deref().unwrap_or_default(),
+            excerpt: form.excerpt.as_deref().unwrap_or_default(),
         })
         .await?;
 
@@ -174,12 +203,13 @@ pub async fn update(mut post: Post, Valid(form): Valid<UpdatePost>) -> laravel::
     Ok(redirect!(edit, &post).with("status", "Post saved."))
 }
 
+/// Moves the post to the trash; `trashed_posts::destroy` deletes it for good...
 pub async fn destroy(Authenticated(user): Authenticated<User>, post: Post) -> laravel::Result<Redirect> {
     user.authorize(PostPolicy::delete, &post).await?;
 
-    post.delete().await?;
+    actions::posts::trash(post).await?;
 
-    Ok(redirect!(index).with("status", "Post deleted."))
+    Ok(redirect!(index).with("status", "Post moved to the trash."))
 }
 
 async fn form_view(post: Option<Post>, category_ids: Vec<u64>, tag_ids: Vec<u64>) -> laravel::Result<View> {
@@ -198,9 +228,11 @@ async fn form_view(post: Option<Post>, category_ids: Vec<u64>, tag_ids: Vec<u64>
         .map(|tag| (tag.id, tag.name))
         .collect();
 
+    let trash_days = actions::posts::TRASH_DAYS;
+
     Ok(view(
         "admin.posts.form",
-        data! { post, category_options, tag_options, category_ids, tag_ids },
+        data! { post, category_options, tag_options, category_ids, tag_ids, trash_days },
     ))
 }
 

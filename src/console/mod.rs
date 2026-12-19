@@ -14,10 +14,18 @@ fn schedule(schedule: &mut Schedule) {
         .name("publish-due")
         .every_minute()
         .without_overlapping();
+
+    schedule.call(empty_trash).name("empty-trash").daily();
 }
 
 async fn publish_due() -> laravel::Result<()> {
     actions::publishing::publish_due().await?;
+
+    Ok(())
+}
+
+async fn empty_trash() -> laravel::Result<()> {
+    actions::posts::empty_trash(actions::posts::TRASH_DAYS).await?;
 
     Ok(())
 }

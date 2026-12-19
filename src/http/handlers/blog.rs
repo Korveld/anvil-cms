@@ -11,8 +11,9 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<View> {
         .await?;
 
     let paragraphs = paragraphs(&post.content);
+    let description = post.summary();
 
-    Ok(view("blog.show", data! { post, paragraphs }))
+    Ok(view("blog.show", data! { post, paragraphs, description }))
 }
 
 /// Until Markdown rendering arrives, content is shown as escaped plain-text paragraphs...

@@ -8,7 +8,9 @@ pub async fn publish_due() -> laravel::Result<u64> {
 
     // Bulk updates skip model events; switch to per-row updates once publishing fires hooks (stage 5)...
     let posts = update!(
-        Post::query().filter(Post::status.eq(Status::Scheduled) & Post::published_at.le(now.clone())) {
+        Post::query().filter(
+            Post::status.eq(Status::Scheduled) & Post::published_at.le(now.clone()) & Post::not_trashed()
+        ) {
             status: Status::Published,
         }
     )

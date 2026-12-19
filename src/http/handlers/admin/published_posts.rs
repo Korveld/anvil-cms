@@ -5,7 +5,7 @@ use laravel::validation::invalid;
 
 use crate::actions;
 use crate::http::handlers::admin::posts;
-use crate::models::{Post, PostPolicy, User};
+use crate::models::{Post, PostPolicy, Status, User};
 
 #[laravel::input]
 #[validate(authorize(PostPolicy::publish, route))]
@@ -16,6 +16,10 @@ pub struct PublishPost {
 }
 
 pub async fn store(post: Post, Valid(form): Valid<PublishPost>) -> laravel::Result<Redirect> {
+    if post.is_trashed() {
+        return Ok(redirect!(posts::edit, &post).with("error", "Restore the post before publishing it."));
+    }
+
     let at = match form.publish_at.as_deref() {
         Some(value) => match DateTime::strptime("%Y-%m-%dT%H:%M", value).and_then(|at| at.in_tz("UTC")) {
             Ok(at) => Some(at.timestamp()),
@@ -26,7 +30,7 @@ pub async fn store(post: Post, Valid(form): Valid<PublishPost>) -> laravel::Resu
 
     let post = actions::posts::publish(post, at).await?;
 
-    let status = if post.status == crate::models::Status::Scheduled {
+    let status = if post.status == Status::Scheduled {
         "Post scheduled."
     } else {
         "Post published."
