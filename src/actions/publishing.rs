@@ -1,0 +1,25 @@
+use laravel::model::update;
+
+use crate::models::{Page, Post, Status};
+
+/// Publishes every scheduled post and page whose date has come; returns how many changed...
+pub async fn publish_due() -> laravel::Result<u64> {
+    let now = laravel::now();
+
+    // Bulk updates skip model events; switch to per-row updates once publishing fires hooks (stage 5)...
+    let posts = update!(
+        Post::query().filter(Post::status.eq(Status::Scheduled) & Post::published_at.le(now.clone())) {
+            status: Status::Published,
+        }
+    )
+    .await?;
+
+    let pages = update!(
+        Page::query().filter(Page::status.eq(Status::Scheduled) & Page::published_at.le(now)) {
+            status: Status::Published,
+        }
+    )
+    .await?;
+
+    Ok(posts + pages)
+}
